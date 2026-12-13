@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabbit hole atlas</title>
+<meta name="claude:search" content="A curiosity engine styled like an illuminated manuscript. Draw a random topic, read it, then follow links deeper into Wikipedia, Reddit, Substack and essays. Every page you visit grows on a vine-like tree map you can click to go back.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pirata+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e6d6b2,#100d09);
+  --pg:light-dark(#f7eedb,#211b13);
+  --pg2:light-dark(#efe2c4,#2a2218);
+  --ink:light-dark(#2a2018,#efe4cb);
+  --mute:light-dark(#6b5a45,#b9a98a);
+  --gold:light-dark(#b08a3c,#a8843a);
+  --gold2:light-dark(#8e6c27,#d2ac5c);
+  --lapis:light-dark(#2b4799,#9ab2f0);
+  --tile:#4f6fb2;
+  --deep:light-dark(#23336e,#151d40);
+  --sage:light-dark(#5b7d4b,#86a96f);
+  --verm:light-dark(#b3362c,#e66d5f);
+  --rose:#8d3b5e;
+  --rib:light-dark(#a6d8dc,#2d6870);
+  --rib2:light-dark(#6fb0b8,#1d4a51);
+  --ribink:light-dark(#1d2d4a,#eef7f4);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "EB Garamond",Garamond,Georgia,serif;overflow-x:clip}
+a{color:var(--lapis)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--verm);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header band */
+header{background:var(--deep);color:#f3e7c9;padding:14px max(3vw,16px) 22px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;justify-content:space-between;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23b08a3c' stroke-opacity='.28' stroke-width='1.4'%3E%3Cpath d='M0 28c10-14 18-14 28 0s18 14 28 0'/%3E%3C/g%3E%3Cg fill='%23b08a3c' fill-opacity='.3'%3E%3Cellipse cx='14' cy='20' rx='2.4' ry='5' transform='rotate(-30 14 20)'/%3E%3Cellipse cx='42' cy='36' rx='2.4' ry='5' transform='rotate(-30 42 36)'/%3E%3C/g%3E%3C/svg%3E");
+  border-bottom:6px double var(--gold)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand svg{width:58px;height:58px;flex:none}
+.ribwrap{isolation:isolate}
+.rib{position:relative;display:inline-block;margin:4px 1.3em 18px;padding:.14em .8em .2em;background:var(--rib);color:var(--ribink);
+  border-block:3px solid var(--gold);box-shadow:inset 0 2px 0 var(--verm),inset 0 -2px 0 var(--verm);font-family:"Pirata One","UnifrakturMaguntia",serif;font-weight:400;line-height:1.05;text-wrap:balance}
+.rib::before,.rib::after{content:"";position:absolute;top:.42em;height:100%;width:1.5em;background:var(--rib2);z-index:-1;border-block:3px solid var(--gold)}
+.rib::before{left:-1.15em;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,42% 50%)}
+.rib::after{right:-1.15em;clip-path:polygon(0 0,100% 0,58% 50%,100% 100%,0 100%)}
+header .rib{font-size:clamp(30px,4.4vw,46px);margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl label{font-size:15px;color:#e3d3ad}
+select{min-height:44px;padding:0 12px;border-radius:6px;border:2px solid var(--gold);background:#f7eedb;color:#2a2018;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--gold);background:var(--pg);color:var(--ink);cursor:pointer;font-size:16px}
+.btn:hover{background:var(--pg2)}
+.draw{background:#b3362c;color:#fbf2dc;border-color:#e2c27a;font-family:"Pirata One",serif;font-size:23px;letter-spacing:.02em;padding:0 22px;box-shadow:0 3px 0 #6e1d16}
+.draw:hover{background:#c4443a}
+.draw:disabled{opacity:.7;cursor:progress}
+header .btn{background:transparent;color:#f3e7c9}
+header .btn:hover{background:#ffffff1a}
+header .draw{background:#b3362c;color:#fbf2dc}header .draw:hover{background:#c4443a}
+#trail[hidden],[hidden]{display:none!important}
+
+/* layout */
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);padding:clamp(16px,2.4vw,30px) max(3vw,16px) 40px;max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+
+/* illuminated frame */
+.frame{position:relative;padding:26px;background-color:var(--gold);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cg fill='%236d4f16' fill-opacity='.35'%3E%3Ccircle cx='13' cy='13' r='1.6'/%3E%3Cellipse cx='4' cy='4' rx='1.4' ry='3' transform='rotate(45 4 4)'/%3E%3Cellipse cx='22' cy='22' rx='1.4' ry='3' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E");
+  border:2px solid var(--gold2);box-shadow:0 10px 30px #0000002e}
+.corner{position:absolute;width:56px;height:56px;z-index:2}
+.corner.tl{left:-4px;top:-4px}.corner.tr{right:-4px;top:-4px}.corner.bl{left:-4px;bottom:-4px}.corner.br{right:-4px;bottom:-4px}
+.page{background:var(--pg);border:2px solid var(--gold2);outline:1px solid var(--lapis);outline-offset:-7px;padding:clamp(20px,3.4vw,44px) clamp(18px,3.4vw,44px) clamp(24px,3vw,40px)}
+@media(max-width:520px){.frame{padding:14px}.corner{width:38px;height:38px}}
+
+#trail{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;font-size:15px;color:var(--mute);margin-bottom:8px}
+#trail button{background:none;border:0;padding:6px 4px;min-height:36px;color:var(--lapis);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--lapis) 35%,transparent);text-underline-offset:3px}
+#trail .here{color:var(--ink);font-weight:600;padding:6px 4px}
+#trail .sep{color:var(--gold2)}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:15px;color:var(--mute);font-style:italic}
+.meta button{font-style:normal;font-size:14px;background:none;border:1px solid color-mix(in srgb,var(--mute) 50%,transparent);border-radius:5px;color:var(--mute);min-height:34px;padding:0 10px;cursor:pointer}
+.meta button:hover{color:var(--verm);border-color:var(--verm)}
+.page h1.rib{font-size:clamp(32px,4.6vw,50px);margin-top:14px;max-width:calc(100% - 2.6em)}
+#desc{font-style:italic;color:var(--mute);margin:0 0 14px;font-size:18px}
+#fig{float:right;width:min(42%,250px);margin:6px 0 14px 20px;display:none}
+#fig img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 6px 6px;border:3px solid var(--gold);outline:1.5px solid var(--lapis);outline-offset:3px;background:var(--pg2)}
+@media(max-width:520px){#fig{float:none;width:70%;margin:6px auto 16px}}
+#body p{margin:0 0 .9em;max-width:70ch}
+#body p:first-child::first-letter{float:left;font:400 66px/.82 "UnifrakturMaguntia","Pirata One",serif;color:#f5d98a;background:var(--tile);
+  background-image:radial-gradient(circle at 20% 25%,#ffffff26 0 2px,transparent 3px),radial-gradient(circle at 75% 70%,#ffffff26 0 2px,transparent 3px);
+  background-size:14px 14px;padding:10px 10px 8px;margin:5px 12px 0 0;border:3px solid var(--gold);outline:1.5px solid var(--verm);outline-offset:-6px}
+#body p.hid{display:none}
+#body.open p.hid{display:block}
+a.wl{color:var(--lapis);text-decoration-color:color-mix(in srgb,var(--lapis) 40%,transparent);text-underline-offset:3px;cursor:pointer}
+a.wl:hover{color:var(--verm);text-decoration-color:var(--verm)}
+.wait{color:var(--mute);font-style:italic}
+.readrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;clear:both;margin:6px 0 4px}
+h2{font:400 30px/1.1 "Pirata One",serif;color:var(--ink);margin:34px 0 4px;display:flex;align-items:center;gap:10px;clear:both}
+h2::before{content:"\2767";color:var(--verm);font-family:Georgia,serif;font-size:26px}
+.sub{margin:0 0 12px;color:var(--mute);font-size:16px}
+h3{font:600 17px/1.3 "EB Garamond",serif;color:var(--gold2);margin:18px 0 8px;font-style:italic}
+.holes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.hole{text-align:left;background:var(--pg2);border:1.5px solid color-mix(in srgb,var(--gold) 70%,transparent);border-radius:4px 4px 14px 4px;padding:9px 12px 10px;cursor:pointer;min-height:44px;display:flex;flex-direction:column;gap:1px}
+.hole:hover{border-color:var(--verm);background:color-mix(in srgb,var(--pg2) 70%,var(--rib))}
+.hole .ht{font-weight:600;color:var(--lapis);line-height:1.25}
+.hole .hd{font-size:14px;color:var(--mute);line-height:1.3}
+.hole.been .ht::after{content:" \00b7  mapped";font-weight:400;font-style:italic;font-size:13px;color:var(--sage)}
+.hole.leap{border-color:var(--verm);border-width:2px;background:color-mix(in srgb,var(--pg2) 85%,var(--verm))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1.5px solid var(--gold);border-radius:999px;background:var(--pg2);color:var(--lapis);text-decoration:none;font-size:16px}
+.chip:hover{border-color:var(--verm);color:var(--verm)}
+.chip b{font-weight:600;margin-right:5px;color:var(--ink)}
+#hn{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+#hn li{padding:8px 0;border-bottom:1px dotted color-mix(in srgb,var(--gold) 60%,transparent)}
+#hn a{font-weight:600;text-decoration:none}
+#hn a:hover{color:var(--verm)}
+#hn .m{display:block;font-size:14px;color:var(--mute)}
+form.log{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;margin-top:8px}
+@media(max-width:620px){form.log{grid-template-columns:minmax(0,1fr)}}
+input,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--gold);border-radius:6px;background:var(--pg);color:var(--ink)}
+.err{color:var(--verm)}
+
+/* atlas */
+.atlas{position:sticky;top:14px;height:calc(100vh - 28px);min-height:480px;display:flex;flex-direction:column;background:var(--pg);border:2px solid var(--gold2);outline:5px double var(--gold);outline-offset:3px;margin:5px}
+@media(max-width:980px){.atlas{position:relative;top:0;height:76vh}}
+.atlas.full{position:fixed;inset:10px;height:auto;z-index:40;margin:0}
+.ahead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:10px 14px;border-bottom:1.5px solid color-mix(in srgb,var(--gold) 70%,transparent);background:var(--pg2)}
+.ahead h2{margin:0;font-size:28px}
+.ahead h2::before{content:none}
+#stats{font-size:15px;color:var(--mute);font-style:italic}
+.abtn{display:flex;flex-wrap:wrap;gap:6px}
+.abtn .btn{min-height:38px;padding:0 11px;font-size:15px}
+.mapbox{position:relative;flex:1;overflow:hidden;
+  background-image:linear-gradient(color-mix(in srgb,var(--gold) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--gold) 13%,transparent) 1px,transparent 1px);background-size:48px 48px}
+#map{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+.rose{position:absolute;right:12px;bottom:12px;width:86px;height:86px;pointer-events:none;opacity:.85}
+.hint{position:absolute;left:12px;bottom:10px;font-size:14px;color:var(--mute);font-style:italic;pointer-events:none}
+.vine{fill:none;stroke:var(--sage);stroke-width:2.2;stroke-linecap:round}
+.vine.thin{stroke:var(--lapis);stroke-width:1.2;stroke-dasharray:2 4;opacity:.8}
+.leaf{fill:var(--sage)}
+.nd{cursor:pointer}
+.nd .c{fill:var(--gold);stroke:var(--ink);stroke-width:1.2}
+.nd.cur .c{fill:var(--verm)}
+.nd .dia{fill:var(--tile);stroke:var(--pg);stroke-width:1}
+.nd .halo{fill:none;stroke:var(--verm);stroke-width:1.6;stroke-dasharray:3 3}
+.nd text{font:15px "EB Garamond",serif;fill:var(--ink);paint-order:stroke;stroke:var(--pg);stroke-width:4px;stroke-linejoin:round}
+.nd.root text{font:19px "Pirata One",serif}
+.nd.cur text{font-weight:600;fill:var(--verm)}
+.nd.read text{font-style:italic;fill:var(--lapis);font-size:14px}
+.nd:hover text{fill:var(--verm)}
+.empty{fill:var(--mute);font:italic 17px "EB Garamond",serif}
+
+dialog{border:2px solid var(--gold2);outline:5px double var(--gold);outline-offset:3px;background:var(--pg);color:var(--ink);padding:24px;width:min(560px,calc(100vw - 40px));border-radius:4px}
+dialog::backdrop{background:#0b0f2299}
+dialog h2{margin-top:0}
+dialog textarea{width:100%;min-height:240px;resize:vertical;line-height:1.5}
+.drow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}
+.drow span{margin-right:auto;color:var(--mute);font-style:italic;font-size:15px}
+footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padding:10px 16px 30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="tile" viewBox="0 0 60 60">
+      <rect width="60" height="60" fill="#5b79b4"/>
+      <rect x="3.5" y="3.5" width="53" height="53" fill="none" stroke="#d5def0" stroke-width="1.6"/>
+      <g fill="#4d7a43" stroke="#2f4f2a" stroke-width=".6">
+        <ellipse cx="30" cy="11" rx="4.6" ry="10" transform="rotate(45 30 30)"/>
+        <ellipse cx="30" cy="11" rx="4.6" ry="10" transform="rotate(135 30 30)"/>
+        <ellipse cx="30" cy="11" rx="4.6" ry="10" transform="rotate(225 30 30)"/>
+        <ellipse cx="30" cy="11" rx="4.6" ry="10" transform="rotate(315 30 30)"/>
+      </g>
+      <g fill="var(--petal,#f3e3a2)" stroke="#7a6630" stroke-width=".6">
+        <ellipse cx="30" cy="20" rx="6" ry="9.5"/>
+        <ellipse cx="30" cy="20" rx="6" ry="9.5" transform="rotate(72 30 30)"/>
+        <ellipse cx="30" cy="20" rx="6" ry="9.5" transform="rotate(144 30 30)"/>
+        <ellipse cx="30" cy="20" rx="6" ry="9.5" transform="rotate(216 30 30)"/>
+        <ellipse cx="30" cy="20" rx="6" ry="9.5" transform="rotate(288 30 30)"/>
+      </g>
+      <circle cx="30" cy="30" r="4.2" fill="#c0392b" stroke="#f3e3a2" stroke-width="1"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <!-- marginalia hare -->
+      <g fill="#d9b25c" stroke="#6d4f16" stroke-width="1.2" stroke-linejoin="round">
+        <path d="M22 14c-3-8 1-13 4-12s3 8 1 14z"/>
+        <path d="M29 15c1-9 6-12 8-10s-1 9-5 14z"/>
+        <path d="M14 52c-4-10 2-22 14-24 4-6 12-8 16-3 3 4 1 8-3 9 6 5 8 13 3 18H16z"/>
+        <circle cx="38" cy="27" r="1.6" fill="#23336e" stroke="none"/>
+        <path d="M12 50c-4 0-6-3-4-5 2-1 4 0 5 2" fill="#f3e7c9"/>
+      </g>
+      <path d="M6 58c10-4 20-4 30 0s18 2 24-2" fill="none" stroke="#86a96f" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="44" cy="55" rx="2.4" ry="5" transform="rotate(50 44 55)" fill="#86a96f"/>
+    </svg>
+    <div class="ribwrap"><span class="rib">Rabbit Hole Atlas</span></div>
+  </div>
+  <div class="ctl">
+    <label for="src">Draw from</label>
+    <select id="src">
+      <option value="mixed">A mix of everything</option>
+      <option value="curated">Curated curiosities</option>
+      <option value="wild">Wikipedia at random</option>
+      <option value="mine">My own list</option>
+    </select>
+    <button class="btn" id="mylist" type="button">My topics</button>
+    <button class="btn draw" id="draw" type="button">Draw a topic</button>
+  </div>
+</header>
+
+<main>
+  <section class="frame" aria-label="Current page">
+    <svg class="corner tl" aria-hidden="true"><use href="#tile"/></svg>
+    <svg class="corner tr" aria-hidden="true"><use href="#tile"/></svg>
+    <svg class="corner bl" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
+    <svg class="corner br" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
+    <article class="page" id="page">
+      <nav id="trail" aria-label="Your path down this hole"></nav>
+      <div class="meta"><span id="origin"></span><span><button id="up" type="button">Climb back up</button> <button id="prune" type="button">Prune this branch</button></span></div>
+      <div class="ribwrap"><h1 class="rib" id="t">Opening the book…</h1></div>
+      <p id="desc"></p>
+      <figure id="fig"><img id="img" alt=""></figure>
+      <div id="body"><p class="wait">Consulting the scriptorium…</p></div>
+      <div class="readrow"><button class="btn" id="more" type="button" hidden>Keep reading</button><a class="chip" id="full" target="_blank" rel="noopener">Read the whole folio on Wikipedia</a></div>
+
+      <h2>Rabbit holes</h2>
+      <p class="sub">Every link in the text above is a door too. Each jump grows a new branch on the atlas.</p>
+      <div id="holes"></div>
+
+      <h2>Elsewhere in the world</h2>
+      <p class="sub">Threads, essays and archives on this topic. Whatever you open is pinned to this page on the map.</p>
+      <div class="chips" id="else"></div>
+      <h3>Essays and discussions people have shared</h3>
+      <ul id="hn"></ul>
+      <h3>Read something else about it?</h3>
+      <form class="log" id="logf">
+        <label class="sr" for="lt">Title</label><input id="lt" placeholder="What you read" required>
+        <label class="sr" for="lu">Link</label><input id="lu" type="url" placeholder="Link (optional)">
+        <button class="btn" type="submit">Pin to map</button>
+      </form>
+    </article>
+  </section>
+
+  <aside class="atlas" id="atlas" aria-label="Map of everything you have read">
+    <div class="ahead">
+      <div><h2>The atlas</h2><div id="stats"></div></div>
+      <div class="abtn">
+        <button class="btn" id="here" type="button">Find me</button>
+        <button class="btn" id="fit" type="button">Whole map</button>
+        <button class="btn" id="big" type="button">Unroll</button>
+        <button class="btn" id="exp" type="button">Save copy</button>
+        <button class="btn" id="impb" type="button">Load copy</button>
+        <input type="file" id="imp" accept="application/json,.json" hidden>
+      </div>
+    </div>
+    <div class="mapbox">
+      <svg id="map" role="img" aria-label="Tree of topics you have visited"></svg>
+      <svg class="rose" viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle r="30" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+        <circle r="34" fill="none" stroke="var(--gold)" stroke-width=".8"/>
+        <g fill="var(--tile)"><path d="M0-46 6-6 0 0-6-6z"/><path d="M46 0 6 6 0 0 6-6z" opacity=".7"/><path d="M0 46-6 6 0 0 6 6z" opacity=".7"/><path d="M-46 0-6-6 0 0-6 6z" opacity=".7"/></g>
+        <g fill="var(--gold)"><path d="M24-24 4 0 0 0 0-4z"/><path d="M24 24 0 4 0 0 4 0z"/><path d="M-24 24-4 0 0 0 0 4z"/><path d="M-24-24 0-4 0 0-4 0z"/></g>
+        <path d="M0-46 6-6 0 0z" fill="var(--verm)"/>
+        <text y="-38" x="10" font-family="Pirata One,serif" font-size="13" fill="var(--verm)">N</text>
+      </svg>
+      <div class="hint">Drag to wander, scroll to zoom, click a bloom to return</div>
+    </div>
+  </aside>
+</main>
+<footer>Text from Wikipedia and Hacker News, fetched live. Your atlas lives only in this browser; use Save copy to keep it safe.</footer>
+
+<dialog id="dlg">
+  <h2>My topics</h2>
+  <p class="sub">One topic per line. Choose “My own list” in Draw from, and topics will be drawn from here. Anything works: “fermentation”, “Byzantine music”, “why cats purr”.</p>
+  <label class="sr" for="ta">Topics</label>
+  <textarea id="ta"></textarea>
+  <div class="drow"><span id="cnt"></span><button class="btn" id="dcancel" type="button">Close</button><button class="btn draw" id="dsave" type="button" style="font-size:19px">Keep this list</button></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const W='https://en.wikipedia.org';
+const KEY='rabbit-hole-atlas.v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const wurl=t=>W+'/wiki/'+encodeURIComponent(t.replace(/ /g,'_'));
+
+const CURATED=`Voynich manuscript|Codex Seraphinianus|Antikythera mechanism|Phaistos Disc|Rongorongo|Linear A|Library of Ashurbanipal|Dancing plague of 1518|Tanganyika laughter epidemic|Emu War|Tarrare|Defenestrations of Prague|Pig War (1859)|Year Without a Summer|Tunguska event|Carrington Event|Wow! signal|Bloop|Mpemba effect|Fermi paradox|Boltzmann brain|Banach–Tarski paradox|Ship of Theseus|Zeno's paradoxes|Gödel's incompleteness theorems|Penrose tiling|Mandelbrot set|Conway's Game of Life|Langton's ant|Tardigrade|Turritopsis dohrnii|Physarum polycephalum|Mycorrhizal network|Ophiocordyceps unilateralis|Toxoplasma gondii|Axolotl|Mantis shrimp|Cuttlefish|Superb lyrebird|Bowerbird|Pistol shrimp|Bdelloidea|Siphonophorae|Vampire squid|Hagfish|Naked mole-rat|Greenland shark|Coelacanth|Lazarus taxon|Ginkgo biloba|Welwitschia|Pando (tree)|Rafflesia arnoldii|Lichen|Bioluminescence|Ant mill|Waggle dance|Dunbar's number|Frequency illusion|Nocebo|Phantom limb|Synesthesia|Blindsight|Capgras delusion|Hypnagogia|Earworm|Stendhal syndrome|Paris syndrome|Jerusalem syndrome|Kuleshov effect|Uncanny valley|Wabi-sabi|Kintsugi|Saudade|Memento mori|Vanitas|Cabinet of curiosities|Mechanical Turk|Digesting Duck|Prague astronomical clock|Marine chronometer|Voyager Golden Record|Arecibo message|Pioneer plaque|Clock of the Long Now|Svalbard Global Seed Vault|Long-term nuclear waste warning messages|Göbekli Tepe|Çatalhöyük|Derinkuyu underground city|Nazca Lines|Moai|Great Zimbabwe|Timbuktu manuscripts|Mansa Musa|Incense Route|Tulip mania|Emperor Norton|Piltdown Man|Cottingley Fairies|Cardiff Giant|Fiji mermaid|Mary Toft|Island gigantism|Homo floresiensis|Denisovan|Ötzi|Bog body|Terracotta Army|Sutton Hoo|Book of Kells|Illuminated manuscript|Marginalia|Drollery|Bestiary|Ultramarine|Tyrian purple|Mummy brown|Scheele's green|Cochineal|Iron gall ink|Palimpsest|Archimedes Palimpsest|Nebra sky disc|Damascus steel|Greek fire|Roman concrete|Prince Rupert's drop|Lycurgus Cup|Theriac|Mithridatism|Philosopher's stone|Paracelsus|John Dee|Athanasius Kircher|Method of loci|Ramon Llull|The Library of Babel|Oulipo|Lipogram|Exquisite corpse|Throat singing|Theremin|Glass harmonica|Aeolian harp|Singing sand|The Hum|Ball lightning|St. Elmo's fire|Fata Morgana (mirage)|Brocken spectre|Green flash|Noctilucent cloud|Morning Glory cloud|Upper-atmospheric lightning|Sargasso Sea|Point Nemo|Lake Natron|Lake Nyos disaster|Danakil Depression|Darvaza gas crater|Centralia, Pennsylvania|Kowloon Walled City|Hashima Island|Zone Rouge|Null Island|Bir Tawil|Principality of Sealand|Baarle-Hertog|Trap street|Phantom island|Hy-Brasil|Terra Australis|Hereford Mappa Mundi|Here be dragons|Dymaxion map|Numbers station|UVB-76|Toki Pona|Whistled language|Silbo Gomero|Pirahã language|Linguistic relativity|Proto-Indo-European language|Cuneiform|Quipu|Tally stick|Tide-predicting machine|Difference engine|Jacquard machine|Enigma machine|Zimmermann Telegram|Rosetta Stone|Codex Gigas|Astrolabe|Water clock|Maxwell's demon|Laplace's demon|Sonoluminescence|Bose–Einstein condensate|Rogue wave|Seiche|Tidal bore|Moskstraumen|Fairy circle|Mima mounds|Sailing stones|Desert varnish|Fulgurite|Pallasite|Libyan desert glass|Trinitite|Natural nuclear fission reactor|Snowball Earth|Great Oxidation Event|Cambrian explosion|Ediacaran biota|Burgess Shale|Hallucigenia|Opabinia|Anomalocaris|Meganeura|Dodo|Passenger pigeon|Thylacine|Steller's sea cow|Haast's eagle|Elephant bird|Glyptodon|Megatherium|Antipodes Islands|Tristan da Cunha|Pitcairn Islands|Bouvet Island|Kerguelen Islands|Uffizi|Hanging Gardens of Babylon|Lighthouse of Alexandria|Qanat|Stepwell|Windcatcher|Yakhchāl|Hōryū-ji|Ise Grand Shrine|Sky burial|Famadihana|Momijigari|Sokushinbutsu|Ars moriendi|Danse Macabre|Hungry ghost|Kitsune|Tanuki|Golem|Homunculus|Basilisk|Barnacle goose myth|Vegetable Lamb of Tartary|Prester John|Gog and Magog|Mount Meru|Axis mundi|Yggdrasil|World Turtle|Antikythera wreck|Uluburun shipwreck|Vasa (ship)|Mary Celeste|Franklin's lost expedition|Dyatlov Pass incident|Lost Colony|Kaspar Hauser|Green children of Woolpit|Sator Square|Magic square|Kryptos|Beale ciphers|Zodiac Killer|Shugborough inscription|Copper Scroll|Dead Sea Scrolls|Nag Hammadi library|Cairo Geniza|Oxyrhynchus Papyri|Herculaneum papyri|Vindolanda tablets|Lewis chessmen|Bayeux Tapestry|Unicorn Tapestries|Garden of Earthly Delights|Tacuinum Sanitatis|Très Riches Heures du Duc de Berry|Hortus conclusus|Physic garden|Wardian case|Victorian fern craze|Language of flowers|Herbarium|Wollemia|Corpse flower|Sea of Galilee Boat|Chess automaton|Ondes Martenot|Player piano|Musical saw|Gamelan|Carillon|Bell-ringing|Campanology|Change ringing|Cymatics|Chladni figure|Golden ratio|Fibonacci number|Phyllotaxis|Voronoi diagram|Turing pattern|Belousov–Zhabotinsky reaction|Murmuration|Slime mold|Leafcutter ant|Army ant|Termite mound|Honeyguide|Cleaner fish|Cordyceps|Lucid dream|Déjà vu|Kowloon Walled City`.split('|');
+
+let S={nodes:[],cur:null,list:[],src:'mixed'};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.nodes))S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const byId=id=>S.nodes.find(n=>n.id===id);
+const kidsOf=id=>S.nodes.filter(n=>n.p===id);
+const lineage=n=>{const a=[];while(n){a.unshift(n);n=byId(n.p)}return a};
+
+async function api(params){
+  const u=new URL(W+'/w/api.php');
+  for(const [k,v] of Object.entries({format:'json',formatversion:2,origin:'*',...params}))u.searchParams.set(k,v);
+  const r=await fetch(u);if(!r.ok)throw new Error('Wikipedia said '+r.status);return r.json();
+}
+async function summary(t){
+  const r=await fetch(W+'/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_')));
+  if(!r.ok)throw new Error('missing');return r.json();
+}
+async function resolve(q){
+  try{const s=await summary(q);if(s.type!=='disambiguation')return s}catch(e){}
+  const r=await api({action:'query',list:'search',srsearch:q,srlimit:1,srnamespace:0});
+  const hit=r.query?.search?.[0];if(!hit)throw new Error('Nothing found for '+q);
+  return summary(hit.title);
+}
+async function wild(){
+  const r=await api({action:'query',generator:'random',grnnamespace:0,grnlimit:20,prop:'info|pageprops',ppprop:'disambiguation'});
+  const ps=(r.query?.pages||[]).filter(p=>!p.pageprops&&!/^List of|\b(season|election|championship|cup|squad)\b|^\d{4} /i.test(p.title)).sort((a,b)=>b.length-a.length);
+  if(!ps.length)throw new Error('empty');
+  return ps[0].title;
+}
+async function pick(){
+  let src=S.src;
+  if(src==='mine'&&!S.list.length)src='mixed';
+  if(src==='mixed')src=Math.random()<.6?'curated':'wild';
+  if(src==='wild')return{q:await wild(),from:'wild'};
+  const pool=src==='mine'?S.list:CURATED;
+  const seen=new Set(S.nodes.filter(n=>!n.p).map(n=>(n.q||n.t).toLowerCase()));
+  const fresh=pool.filter(t=>!seen.has(t.toLowerCase()));
+  return{q:rnd(fresh.length?fresh:pool),from:src};
+}
+const FROM={curated:'Drawn from the curated curiosities',wild:'Drawn at random from all of Wikipedia',mine:'Drawn from your own list',thread:'Followed from a link in the text',kindred:'Found among kindred pages',leap:'Taken as a wild leap',typed:'Followed from a link in the text'};
+
+let busy=false;
+async function draw(){
+  if(busy)return;busy=true;const b=$('#draw');b.disabled=true;b.textContent='Shuffling…';
+  let err;
+  for(let i=0;i<4;i++){
+    try{
+      const {q,from}=await pick();const s=await resolve(q);
+      const n={id:uid(),t:s.title,q,k:'topic',p:null,at:Date.now(),from};
+      S.nodes.push(n);save();
+      busy=false;b.disabled=false;b.textContent='Draw a topic';
+      open(n,s,true);return;
+    }catch(e){err=e}
+  }
+  busy=false;b.disabled=false;b.textContent='Draw a topic';
+  $('#body').innerHTML='<p class="err">The library doors would not open ('+esc(err?.message||'network')+'). Check your connection and draw again.</p>';
+}
+function dive(t,from){
+  const cur=byId(S.cur);
+  let n=S.nodes.find(x=>x.p===(cur?cur.id:null)&&x.k==='topic'&&x.t.toLowerCase()===t.toLowerCase());
+  if(!n){n={id:uid(),t,k:'topic',p:cur?cur.id:null,at:Date.now(),from};S.nodes.push(n);save()}
+  open(n,null,true);
+}
+function logRead(title,url,src){
+  const cur=byId(S.cur);if(!cur)return;
+  if(url&&S.nodes.some(x=>x.p===cur.id&&x.u===url))return;
+  S.nodes.push({id:uid(),t:title,k:'read',p:cur.id,u:url||'',src,at:Date.now()});save();drawMap(false);
+}
+
+/* ---------- reading ---------- */
+let token=0;
+const BAD=/^(File|Image|Help|Wikipedia|Category|Template|Special|Portal|Talk|Module|Draft|User|MOS|WP|Wiktionary|H):/i;
+function wikiTitle(a){
+  const h=a.getAttribute('href')||'';if(!h.startsWith('/wiki/')||a.classList.contains('new'))return null;
+  let t;try{t=decodeURIComponent(h.slice(6).split('#')[0]).replace(/_/g,' ')}catch(e){return null}
+  return t&&!BAD.test(t)?t:null;
+}
+function copy(src,dst,links){
+  for(const c of src.childNodes){
+    if(c.nodeType===3){dst.appendChild(document.createTextNode(c.nodeValue));continue}
+    if(c.nodeType!==1)continue;
+    const tag=c.tagName,cl=c.classList;
+    if(tag==='SUP'||tag==='STYLE'||tag==='SCRIPT'||tag==='LINK'||cl.contains('noprint')||cl.contains('reference'))continue;
+    if(cl.contains('mwe-math-element')){dst.appendChild(document.createTextNode(c.querySelector('img')?.alt||''));continue}
+    if(tag==='A'){
+      const t=wikiTitle(c);
+      if(t){const a=document.createElement('a');a.href=wurl(t);a.className='wl';a.dataset.t=t;a.textContent=c.textContent;dst.appendChild(a);links.push(t)}
+      else dst.appendChild(document.createTextNode(c.textContent));
+      continue;
+    }
+    if(['B','I','EM','STRONG'].includes(tag)){const e=document.createElement(tag.toLowerCase());copy(c,e,links);dst.appendChild(e);continue}
+    copy(c,dst,links);
+  }
+}
+async function open(n,s,focus){
+  const my=++token;S.cur=n.id;save();
+  renderTrail();drawMap(focus);renderElse(n.t);
+  $('#t').textContent=n.t;$('#desc').textContent='';$('#fig').style.display='none';
+  $('#body').className='';$('#body').innerHTML='<p class="wait">Consulting the scriptorium…</p>';
+  $('#more').hidden=true;$('#holes').innerHTML='';$('#hn').innerHTML='';
+  $('#full').href=wurl(n.t);
+  if(focus&&$('#page').getBoundingClientRect().top<0)$('#page').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  try{s=s||await summary(n.t)}catch(e){s=null}
+  if(my!==token)return;
+  if(s){
+    if(s.title&&s.title!==n.t){n.t=s.title;save();$('#t').textContent=n.t;$('#full').href=wurl(n.t);renderTrail();drawMap(false);renderElse(n.t)}
+    $('#desc').textContent=s.description||'';
+    const src=s.thumbnail?.source;
+    if(src){$('#img').src=src;$('#img').alt=s.title;$('#fig').style.display='block'}
+  }
+  let doc=null;
+  try{const r=await api({action:'parse',page:n.t,prop:'text',redirects:1,disableeditsection:1,disabletoc:1});doc=new DOMParser().parseFromString(r.parse.text,'text/html')}catch(e){}
+  if(my!==token)return;
+  const links=renderBody(doc,s);
+  renderHoles(doc,links,n,my);
+  hn(n.t,my);
+}
+function renderBody(doc,s){
+  const body=$('#body');body.innerHTML='';const links=[];
+  const ps=doc?[...doc.querySelectorAll('.mw-parser-output > p')].filter(p=>p.textContent.trim().length>50).slice(0,40):[];
+  ps.forEach((p,i)=>{const e=document.createElement('p');copy(p,e,links);if(i>=4)e.className='hid';body.appendChild(e)});
+  if(!ps.length){const e=document.createElement('p');e.textContent=s?.extract||'This page could not be read just now. Try the full folio link below.';body.appendChild(e)}
+  const m=$('#more');
+  if(ps.length>4){m.hidden=false;m.textContent='Keep reading ('+(ps.length-4)+' more paragraphs)'}
+  return links;
+}
+function holeBtn(t,cls,from){
+  const been=S.nodes.some(n=>n.k==='topic'&&n.t.toLowerCase()===t.toLowerCase());
+  return `<button type="button" class="hole ${cls}${been?' been':''}" data-t="${esc(t)}" data-from="${from}"><span class="ht">${esc(t)}</span><span class="hd"></span></button>`;
+}
+async function renderHoles(doc,links,n,my){
+  const me=n.t.toLowerCase();
+  const uniq=[...new Set(links)].filter(t=>t.toLowerCase()!==me);
+  const threads=[...uniq.slice(0,8),...shuffle(uniq.slice(8)).slice(0,6)];
+  const all=doc?[...new Set([...doc.querySelectorAll('a')].map(wikiTitle).filter(Boolean))].filter(t=>!threads.includes(t)&&t.toLowerCase()!==me):[];
+  const leap=all.length?rnd(all):null;
+  $('#holes').innerHTML=
+    (threads.length?`<h3>Threads in the text</h3><div class="holes">${threads.map(t=>holeBtn(t,'','thread')).join('')}</div>`:'')+
+    (leap?`<h3>A wild leap, from the far margins of the page</h3><div class="holes">${holeBtn(leap,'leap','leap')}</div>`:'')+
+    `<h3>Kindred pages</h3><div class="holes" id="kin"><p class="wait">Searching the stacks…</p></div>`;
+  describe([...threads,leap].filter(Boolean),my);
+  try{
+    const r=await api({action:'query',generator:'search',gsrsearch:'morelike:'+n.t,gsrlimit:8,gsrnamespace:0,prop:'description'});
+    if(my!==token)return;
+    const ps=(r.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(p=>!threads.includes(p.title)).slice(0,6);
+    $('#kin').innerHTML=ps.length?ps.map(p=>holeBtn(p.title,'','kindred')).join(''):'<p class="wait">No kindred pages found.</p>';
+    ps.forEach(p=>setDesc(p.title,p.description));
+  }catch(e){if(my===token)$('#kin').innerHTML='<p class="wait">The stacks are closed for now.</p>'}
+}
+function setDesc(t,d){
+  if(!d)return;
+  for(const b of document.querySelectorAll('#holes .hole'))if(b.dataset.t===t)b.querySelector('.hd').textContent=d;
+}
+async function describe(ts,my){
+  if(!ts.length)return;
+  try{
+    const r=await api({action:'query',titles:ts.slice(0,50).join('|'),prop:'description',redirects:1});
+    if(my!==token)return;
+    const map={};for(const x of[...(r.query?.normalized||[]),...(r.query?.redirects||[])])map[x.from]=x.to;
+    const d={};for(const p of r.query?.pages||[])d[p.title]=p.description;
+    for(const t of ts){let k=t,g=0;while(map[k]&&g++<3)k=map[k];setDesc(t,d[k])}
+  }catch(e){}
+}
+const ELSE=[
+  ['Wikipedia','Full article',t=>wurl(t)],
+  ['Reddit','threads',t=>'https://www.reddit.com/search/?q='+encodeURIComponent(t)],
+  ['Reddit','communities',t=>'https://www.reddit.com/search/?type=sr&q='+encodeURIComponent(t)],
+  ['Substack','essays',t=>'https://substack.com/search/'+encodeURIComponent(t)+'?searching=all_posts'],
+  ['Hacker News','discussions',t=>'https://hn.algolia.com/?type=story&query='+encodeURIComponent(t)],
+  ['YouTube','lectures and films',t=>'https://www.youtube.com/results?search_query='+encodeURIComponent(t)],
+  ['Internet Archive','old books',t=>'https://archive.org/search?query='+encodeURIComponent(t)],
+  ['Google Scholar','papers',t=>'https://scholar.google.com/scholar?q='+encodeURIComponent(t)],
+  ['Wikimedia Commons','pictures',t=>'https://commons.wikimedia.org/w/index.php?search='+encodeURIComponent(t)],
+  ['Atlas Obscura','places',t=>'https://www.atlasobscura.com/search?q='+encodeURIComponent(t)],
+];
+function renderElse(t){
+  $('#else').innerHTML=ELSE.slice(1).map(([s,l,f])=>`<a class="chip" target="_blank" rel="noopener" href="${esc(f(t))}" data-src="${esc(s)}" data-label="${esc(s+' '+l)}"><b>${esc(s)}</b>${esc(l)}</a>`).join('');
+}
+async function hn(q,my){
+  const box=$('#hn');box.innerHTML='<li class="wait">Listening at the tavern door…</li>';
+  try{
+    const r=await(await fetch('https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=8&query='+encodeURIComponent(q))).json();
+    if(my!==token)return;
+    const hits=(r.hits||[]).filter(h=>h.title).slice(0,6);
+    box.innerHTML=hits.length?hits.map(h=>{
+      const url=h.url||'https://news.ycombinator.com/item?id='+h.objectID;
+      let dom='';try{dom=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
+      const yr=(h.created_at||'').slice(0,4);
+      return `<li><a target="_blank" rel="noopener" href="${esc(url)}" data-src="Essay" data-label="${esc(h.title)}">${esc(h.title)}</a><span class="m">${esc(dom)} · ${esc(h.points??0)} points · ${esc(yr)} · <a target="_blank" rel="noopener" href="https://news.ycombinator.com/item?id=${esc(h.objectID)}" data-src="Hacker News" data-label="${esc('Discussion: '+h.title)}">${esc(h.num_comments??0)} comments</a></span></li>`;
+    }).join(''):'<li class="wait">No one has posted about this yet. A chance to be first.</li>';
+  }catch(e){if(my===token)box.innerHTML='<li class="wait">The essay hall is quiet right now.</li>'}
+}
+function renderTrail(){
+  const n=byId(S.cur);const tr=$('#trail');
+  if(!n){tr.innerHTML='';$('#origin').textContent='';return}
+  const line=lineage(n);
+  tr.hidden=line.length<2;
+  tr.innerHTML=line.map((x,i)=>i===line.length-1?`<span class="here">${esc(x.t)}</span>`:`<button type="button" data-id="${x.id}">${esc(x.t)}</button><span class="sep" aria-hidden="true">›</span>`).join('');
+  const depth=line.length-1;
+  $('#origin').textContent=(FROM[n.from]||'')+(depth?` · ${depth} ${depth===1?'step':'steps'} down the hole`:'');
+  $('#up').hidden=!n.p;
+}
+
+/* ---------- atlas ---------- */
+const svgEl=$('#map');let svg,g,zoom,lastRoot=null;
+if(window.d3){
+  svg=d3.select(svgEl);g=svg.append('g');
+  zoom=d3.zoom().scaleExtent([.12,3]).on('zoom',e=>g.attr('transform',e.transform));
+  svg.call(zoom).on('dblclick.zoom',null);
+}
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function drawMap(focus){
+  renderStats();
+  if(!g)return;
+  g.selectAll('*').remove();
+  if(!S.nodes.length){g.append('text').attr('class','empty').attr('x',20).attr('y',40).text('Your map is blank. Draw a topic to plant the first seed.');return}
+  const kids={};for(const n of S.nodes)(kids[n.p||'__']??=[]).push(n);
+  const root=d3.hierarchy({id:'__'},d=>kids[d.id]);
+  d3.tree().nodeSize([30,230]).separation((a,b)=>a.parent===b.parent?1:1.6)(root);
+  lastRoot=root;
+  const X=d=>d.y-230,Y=d=>d.x;
+  const links=root.links().filter(l=>l.source.depth>0);
+  const lk=d3.linkHorizontal().x(X).y(Y);
+  g.append('g').selectAll('path').data(links).join('path').attr('class',d=>'vine'+(d.target.data.k==='read'?' thin':'')).attr('d',lk);
+  g.append('g').selectAll('ellipse').data(links.filter(l=>l.target.data.k!=='read')).join('ellipse').attr('class','leaf')
+    .attr('rx',6).attr('ry',2.6)
+    .attr('transform',d=>{const x=(X(d.source)+X(d.target))/2,y=(Y(d.source)+Y(d.target))/2,a=Math.atan2(Y(d.target)-Y(d.source),X(d.target)-X(d.source))*180/Math.PI;return`translate(${x},${y-3}) rotate(${a-25})`});
+  const nd=g.append('g').selectAll('g').data(root.descendants().filter(d=>d.depth>0)).join('g')
+    .attr('class',d=>'nd '+(d.data.k==='read'?'read':'topic')+(d.depth===1?' root':'')+(d.data.id===S.cur?' cur':''))
+    .attr('transform',d=>`translate(${X(d)},${Y(d)})`)
+    .attr('tabindex',0).attr('role','button')
+    .on('click',(e,d)=>act(d.data)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(d.data)}});
+  nd.append('title').text(d=>d.data.k==='read'?`${d.data.src}: ${d.data.t}`:d.data.t);
+  nd.filter(d=>d.data.id===S.cur).append('circle').attr('class','halo').attr('r',d=>d.depth===1?20:13);
+  nd.filter(d=>d.data.k==='topic'&&d.depth===1).append('use').attr('href','#tile').attr('x',-13).attr('y',-13).attr('width',26).attr('height',26)
+    .attr('style',d=>d.data.id===S.cur?'--petal:#e66d5f':null);
+  nd.filter(d=>d.data.k==='topic'&&d.depth>1).append('circle').attr('class','c').attr('r',d=>d.data.id===S.cur?8.5:6.5);
+  nd.filter(d=>d.data.k==='read').append('path').attr('class','dia').attr('d','M0-6 6 0 0 6-6 0z');
+  nd.append('text').attr('x',d=>d.depth===1?19:12).attr('dy','.35em').text(d=>trunc(d.data.t,d.data.k==='read'?30:28));
+  if(focus)findMe(true);
+}
+function act(n){
+  if(n.k==='read'){if(n.u)window.open(n.u,'_blank','noopener');return}
+  open(n,null,false);
+}
+function findMe(anim){
+  if(!lastRoot||!zoom)return;
+  const d=lastRoot.descendants().find(x=>x.data.id===S.cur);if(!d)return;
+  const t=d3.zoomTransform(svgEl),k=Math.max(t.k,.7);
+  const tgt=d3.zoomIdentity.translate(svgEl.clientWidth/2-(d.y-230)*k-60*k,svgEl.clientHeight/2-d.x*k).scale(k);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (anim&&!reduce?svg.transition().duration(650):svg).call(zoom.transform,tgt);
+}
+function fitAll(){
+  if(!g||!S.nodes.length)return;
+  const b=g.node().getBBox(),w=svgEl.clientWidth,h=svgEl.clientHeight;
+  const k=Math.min(w/(b.width+80),h/(b.height+80),1.4);
+  svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(k).translate(-(b.x+b.width/2),-(b.y+b.height/2)));
+}
+function renderStats(){
+  const topics=S.nodes.filter(n=>n.k==='topic'),reads=S.nodes.filter(n=>n.k==='read').length;
+  const roots=topics.filter(n=>!n.p).length;
+  let deep=0;for(const n of topics)deep=Math.max(deep,lineage(n).length-1);
+  $('#stats').textContent=S.nodes.length?`${topics.length} pages · ${reads} outside reads · ${roots} ${roots===1?'expedition':'expeditions'} · deepest hole ${deep}`:'Nothing mapped yet';
+}
+
+/* ---------- events ---------- */
+$('#draw').onclick=draw;
+$('#src').value=S.src;
+$('#src').onchange=e=>{S.src=e.target.value;save();if(S.src==='mine'&&!S.list.length)openList()};
+$('#body').addEventListener('click',e=>{
+  const a=e.target.closest('a.wl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();dive(a.dataset.t,'thread');
+});
+$('#more').onclick=()=>{$('#body').classList.add('open');$('#more').hidden=true};
+$('#holes').addEventListener('click',e=>{const b=e.target.closest('.hole');if(b)dive(b.dataset.t,b.dataset.from)});
+$('#trail').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){const n=byId(b.dataset.id);if(n)open(n,null,true)}});
+const pin=e=>{const a=e.target.closest('a[data-src]');if(a)logRead(a.dataset.label,a.href,a.dataset.src)};
+$('#else').addEventListener('click',pin);$('#hn').addEventListener('click',pin);
+$('#full').addEventListener('click',()=>{const n=byId(S.cur);if(n)logRead('Full article: '+n.t,wurl(n.t),'Wikipedia')});
+$('#logf').addEventListener('submit',e=>{e.preventDefault();const t=$('#lt').value.trim();if(!t)return;logRead(t,$('#lu').value.trim(),'Your note');$('#lt').value='';$('#lu').value=''});
+$('#up').onclick=()=>{const n=byId(S.cur),p=n&&byId(n.p);if(p)open(p,null,true)};
+$('#prune').onclick=()=>{
+  const n=byId(S.cur);if(!n)return;
+  const gone=new Set([n.id]);let grew=true;
+  while(grew){grew=false;for(const x of S.nodes)if(x.p&&gone.has(x.p)&&!gone.has(x.id)){gone.add(x.id);grew=true}}
+  if(!confirm(`Remove “${n.t}” and ${gone.size-1} pages below it from your atlas?`))return;
+  S.nodes=S.nodes.filter(x=>!gone.has(x.id));
+  const back=byId(n.p)||S.nodes.filter(x=>x.k==='topic').at(-1);
+  S.cur=back?back.id:null;save();
+  if(back)open(back,null,true);else draw();
+};
+$('#here').onclick=()=>findMe(true);
+$('#fit').onclick=fitAll;
+$('#big').onclick=()=>{const a=$('#atlas');a.classList.toggle('full');$('#big').textContent=a.classList.contains('full')?'Roll up':'Unroll';setTimeout(()=>findMe(false),30)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#atlas').classList.contains('full'))$('#big').click()});
+$('#exp').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const d=new Date();a.download=`rabbit-hole-atlas-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('#impb').onclick=()=>$('#imp').click();
+$('#imp').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const s=JSON.parse(await f.text());if(!Array.isArray(s.nodes))throw 0;
+    if(!confirm(`Replace your current atlas with this copy of ${s.nodes.length} entries?`))return;
+    S=Object.assign({nodes:[],cur:null,list:[],src:'mixed'},s);save();$('#src').value=S.src;
+    const n=byId(S.cur)||S.nodes.find(x=>x.k==='topic');if(n)open(n,null,true);else drawMap(false);
+  }catch(err){alert('That file is not an atlas copy.')}
+  e.target.value='';
+};
+const dlg=$('#dlg');
+function openList(){$('#ta').value=S.list.join('\n');count();dlg.showModal()}
+function count(){const n=$('#ta').value.split('\n').filter(x=>x.trim()).length;$('#cnt').textContent=n+(n===1?' topic':' topics')}
+$('#mylist').onclick=openList;
+$('#ta').oninput=count;
+$('#dcancel').onclick=()=>dlg.close();
+$('#dsave').onclick=()=>{S.list=[...new Set($('#ta').value.split('\n').map(x=>x.trim()).filter(Boolean))];if(S.list.length){S.src='mine';$('#src').value='mine'}save();dlg.close()};
+
+/* ---------- start ---------- */
+const start=byId(S.cur)||S.nodes.filter(n=>n.k==='topic').at(-1);
+if(start){open(start,null,false);requestAnimationFrame(()=>findMe(false))}else{drawMap(false);draw()}
+}
+</script>
+</body>
+</html>
