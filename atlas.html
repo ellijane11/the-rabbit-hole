@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The atlas</title>
+<meta name="claude:search" content="A hand-drawn map of everything you have read, styled like an illuminated manuscript garden. Topics grow on twisting vines from one trunk, sorted into subjects with heraldic shields and shelves with gothic emblems, and your current rabbit hole is traced as a red thread. Drag pages onto shelves to sort them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pirata+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+main{flex:1;min-height:560px;display:flex;padding:clamp(10px,1.6vw,20px) max(1.6vw,10px)}
+.frame{flex:1;display:flex;padding:22px}
+@media(max-width:520px){.frame{padding:10px}}
+.mapbox{flex:1;position:relative;overflow:hidden;border:2px solid var(--gold2);outline:1px solid var(--lapis);outline-offset:-7px;background-color:var(--map);
+  background-image:radial-gradient(ellipse at 50% 45%,transparent 50%,color-mix(in srgb,var(--gold) 28%,transparent) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+
+.panel{position:absolute;left:14px;top:14px;z-index:5;background:var(--pg);border:2px solid var(--gold2);outline:3px double var(--gold);outline-offset:2px;padding:10px 14px 12px;max-width:calc(100% - 28px);width:max-content;box-shadow:0 6px 18px #0003}
+.panel h1{font:400 32px/1 "Pirata One",serif;margin:0;display:flex;align-items:center;gap:8px}
+.panel h1 svg{width:30px;height:30px}
+#stats{font-size:15px;color:var(--mute);font-style:italic;margin:2px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.row .btn{min-height:38px;padding:0 11px;font-size:15px}
+.seg{display:inline-flex;border:2px solid var(--gold);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--pg);min-height:38px;padding:0 12px;cursor:pointer;font-size:15px}
+.seg button+button{border-left:1.5px solid var(--gold)}
+.seg button[aria-pressed=true]{background:var(--deep);color:#f3e7c9}
+.osel{min-height:38px;font-size:15px;background:var(--pg);color:var(--ink)}
+details.more summary{cursor:pointer;color:var(--lapis);font-size:15px;min-height:34px;display:flex;align-items:center;list-style:none}
+details.more summary::before{content:"\2767";color:var(--verm);margin-right:6px}
+
+.trail{position:absolute;right:14px;top:14px;z-index:5;width:min(290px,calc(100% - 28px));max-height:calc(100% - 140px);overflow:auto;background:var(--pg);border:2px solid var(--gold2);outline:3px double var(--gold);outline-offset:2px;padding:8px 12px 10px;box-shadow:0 6px 18px #0003}
+.trail summary{font:400 22px/1.1 "Pirata One",serif;cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;list-style:none}
+.trail summary::after{content:"";margin-left:auto;border:6px solid transparent;border-top-color:var(--gold2);transform:translateY(3px)}
+.trail[open] summary::after{transform:rotate(180deg) translateY(3px)}
+.trail .thr{width:26px;height:10px;flex:none}
+.trail p{margin:0 0 6px;font-size:15px;color:var(--mute);font-style:italic}
+.trail ol{list-style:none;margin:0;padding:0}
+.trail li{position:relative;padding-left:0}
+.trail li+li::before{content:"";position:absolute;left:17px;top:-8px;height:12px;border-left:2.5px dotted var(--verm)}
+.trail button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:4px 2px;min-height:44px;cursor:pointer;color:var(--lapis);font-size:16px;line-height:1.2}
+.trail button:hover .pt{color:var(--verm);text-decoration:underline}
+.trail .rd{width:36px;height:36px;border-radius:50%;background:var(--pg2);border:2px solid var(--gold);display:grid;place-items:center;flex:none;position:relative}
+.trail .rd .ico{width:22px;height:22px}
+.trail .n{position:absolute;right:-6px;top:-6px;background:var(--deep);color:#f5d98a;font:600 12px/1 "EB Garamond",serif;border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--gold)}
+.trail .here .rd{border-color:var(--verm);border-width:3px}
+.trail .here .pt{color:var(--ink);font-weight:600}
+@media(max-width:760px){.trail{top:auto;bottom:14px;max-height:45%}}
+
+.rose{position:absolute;right:16px;bottom:14px;width:110px;height:110px;pointer-events:none;opacity:.9}
+@media(max-width:760px){.rose{display:none}}
+.hint{position:absolute;left:16px;bottom:12px;background:color-mix(in srgb,var(--pg) 88%,transparent);padding:3px 10px;border-radius:4px;font-size:15px;color:var(--mute);font-style:italic;pointer-events:none;max-width:60%}
+
+/* the garden */
+.vine{fill:none;stroke-linecap:round}
+.strand{fill:none;stroke:var(--c2);stroke-width:1.1;opacity:.85}
+.leaves{fill:var(--c2);stroke:none;opacity:.95}
+.curl{fill:none;stroke:var(--c2);stroke-width:1.3;stroke-linecap:round}
+.trailline{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-dasharray:.5 6;stroke-linecap:round;opacity:.7}
+.thread{fill:none;stroke:var(--verm);stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round;opacity:.9}
+.nd{cursor:pointer}
+.nd text{font:15px "EB Garamond",serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4.5px;stroke-linejoin:round}
+.nd:hover text,.nd:focus-visible text{fill:var(--verm)}
+.nd:focus-visible{outline:none}
+.nd:focus-visible .ring{stroke:var(--verm);stroke-width:3}
+.ring{fill:var(--pg);stroke-width:2}
+.t-trunk text{font:26px "Pirata One",serif}
+.t-subj text.rt{font:19px "Pirata One",serif;fill:#fbf2dc;stroke:none}
+.t-subj:hover text.rt{fill:#fff}
+.shield{fill:var(--pg);stroke-width:3}
+.shield2{fill:none;stroke:var(--gold);stroke-width:1.2}
+.band{stroke:none}
+.bandline{stroke:var(--gold);stroke-width:2;fill:none}
+.t-field text{font:italic 600 16px "EB Garamond",serif}
+.t-exp text{font:18px "Pirata One",serif}
+.t-read text{font:italic 14px "EB Garamond",serif;fill:var(--lapis)}
+.cur text{font-weight:600;fill:var(--verm)}
+.halo{fill:none;stroke:var(--verm);stroke-width:1.8;stroke-dasharray:3 3}
+.badge circle{fill:var(--deep);stroke:var(--gold);stroke-width:1}
+.badge text{font:600 13px "EB Garamond",serif;fill:#f5d98a;stroke:none;text-anchor:middle}
+.folded .ring,.folded .shield{stroke-dasharray:5 3}
+.target .ring,.target .shield{stroke:var(--verm)!important;stroke-width:4}
+.empty{fill:var(--mute);font:italic 18px "EB Garamond",serif}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#hare"/></svg><span class="ribwrap"><span class="rib">Rabbit Hole Atlas</span></span></a>
+  <nav class="tabs" aria-label="Pages"><a href="index.html">The book</a><a href="atlas.html" aria-current="page">The atlas</a></nav>
+  <div class="ctl">
+    <a class="btn" href="index.html#search">Search anything</a>
+    <a class="btn draw" href="index.html#draw">Draw a topic</a>
+  </div>
+</header>
+
+<main>
+  <section class="frame" aria-label="Map of everything you have read">
+    <svg class="corner tl" aria-hidden="true"><use href="#tile"/></svg>
+    <svg class="corner tr" aria-hidden="true"><use href="#tile"/></svg>
+    <svg class="corner bl" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
+    <svg class="corner br" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
+    <div class="mapbox">
+      <svg id="map" role="img" aria-label="Garden map of the topics you have read"></svg>
+
+      <div class="panel">
+        <h1>The atlas</h1>
+        <div id="stats"></div>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Arrange the map by"><button type="button" id="vs">By subject</button><button type="button" id="vj">By journey</button></div>
+          <label class="sr" for="ord">Order</label>
+          <select id="ord" class="osel"><option value="az">A to Z</option><option value="new">Newest first</option><option value="big">Biggest first</option></select>
+        </div>
+        <div class="row">
+          <button class="btn" id="here" type="button">Find me</button>
+          <button class="btn" id="fit" type="button">Whole map</button>
+          <button class="btn" id="tidy" type="button">Tidy up</button>
+        </div>
+        <details class="more"><summary>Keep your atlas safe</summary>
+          <div class="row">
+            <button class="btn" id="exp" type="button">Save a copy</button>
+            <button class="btn" id="impb" type="button">Load a copy</button>
+            <input type="file" id="imp" accept="application/json,.json" hidden>
+          </div>
+        </details>
+      </div>
+
+      <details class="trail" id="trail" open>
+        <summary><svg class="thr" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5c6-6 10 6 16 0s6-2 8 0" fill="none" stroke="var(--verm)" stroke-width="2.5" stroke-dasharray="4 3" stroke-linecap="round"/></svg>Your rabbit hole</summary>
+        <p id="tsub"></p>
+        <ol id="tlist"></ol>
+      </details>
+
+      <svg class="rose" viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle r="30" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+        <circle r="34" fill="none" stroke="var(--gold)" stroke-width=".8" stroke-dasharray="2 3"/>
+        <g fill="var(--tile)"><path d="M0-46 6-6 0 0-6-6z"/><path d="M46 0 6 6 0 0 6-6z" opacity=".7"/><path d="M0 46-6 6 0 0 6 6z" opacity=".7"/><path d="M-46 0-6-6 0 0-6 6z" opacity=".7"/></g>
+        <g fill="var(--gold)"><path d="M24-24 4 0 0 0 0-4z"/><path d="M24 24 0 4 0 0 4 0z"/><path d="M-24 24-4 0 0 0 0 4z"/><path d="M-24-24 0-4 0 0-4 0z"/></g>
+        <path d="M0-46 6-6 0 0z" fill="var(--verm)"/>
+        <circle r="4" fill="var(--pg)" stroke="var(--gold2)"/>
+        <text y="-38" x="10" font-family="Pirata One,serif" font-size="14" fill="var(--verm)">N</text>
+      </svg>
+      <div class="hint" id="hint"></div>
+    </div>
+  </section>
+</main>
+
+<script src="core.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const svgEl=$('#map');
+let svg,g,zoom,H=null,ns=null,ls=null,thr=null,target=null,dragSub=null,lineIdx=new Map();
+if(window.d3){
+  svg=d3.select(svgEl);g=svg.append('g');
+  zoom=d3.zoom().scaleExtent([.1,3]).on('zoom',e=>g.attr('transform',e.transform));
+  svg.call(zoom).on('dblclick.zoom',null);
+}else $('#hint').textContent='The map drawing library could not load. Check your connection and reload.';
+
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const FILLS=['#2b4799','#a3342b','#4f6f40','#8d3b5e','#8a6524','#2d6870','#5d4386','#6b5a45'];
+const hue=s=>{if(s===UNSORTED.s)return 7;let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h%7};
+const vineC=i=>i===7?'var(--mute)':`var(--c${i})`;
+const hash=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return h};
+const SORT={az:(a,b)=>a.t.localeCompare(b.t),new:(a,b)=>b.at-a.at,big:(a,b)=>b.n-a.n||a.t.localeCompare(b.t)};
+const ctx=document.createElement('canvas').getContext('2d');
+const FONT={trunk:'26px "Pirata One"',subj:'19px "Pirata One"',field:'italic 600 16px "EB Garamond"',page:'15px "EB Garamond"',exp:'18px "Pirata One"',read:'italic 14px "EB Garamond"'};
+const GEOM={trunk:[30,40],subj:[20,26],field:[18,24],page:[14,20],exp:[17,23],read:[10,14]};
+const tw=(s,f)=>{ctx.font=f;return ctx.measureText(s).width};
+
+/* ---------- building the two trees ---------- */
+function buildSubject(){
+  const reads={};for(const r of S.nodes)if(r.k==='read'){const p=byId(r.p);if(p)(reads[p.t.toLowerCase()]??=[]).push(r)}
+  const rep=new Map();for(const n of S.nodes)if(n.k==='topic'){const k=n.t.toLowerCase(),o=rep.get(k);if(!o||n.at>o.at)rep.set(k,n)}
+  const gs={};for(const p of rep.values()){const c=catOf(p);((gs[c.s]??={})[c.f]??=[]).push(p)}
+  const so=SORT[S.order]||SORT.az;
+  const subs=Object.entries(gs).map(([s,fs])=>{
+    const col=hue(s);
+    const fields=Object.entries(fs).map(([f,ps])=>{
+      const key='f:'+s+'/'+f,ic=iconFor(f,s);
+      const kids=ps.map(p=>({key:p.id,type:'page',node:p,t:p.t,at:p.at,n:1,col,ic,
+        children:(reads[p.t.toLowerCase()]||[]).map(r=>({key:r.id,type:'read',node:r,t:r.t,at:r.at,n:0,col,ic:'scroll'}))})).sort(so);
+      return{key,type:'field',t:f,s,f,col,ic,at:Math.max(...ps.map(p=>p.at)),n:ps.length,pages:ps,children:S.fold[key]?null:kids};
+    }).sort(so);
+    const key='s:'+s;
+    return{key,type:'subj',t:s,col,ic:iconFor(s),at:Math.max(...fields.map(x=>x.at)),n:fields.reduce((a,x)=>a+x.n,0),children:S.fold[key]?null:fields};
+  }).sort(so);
+  return{key:'trunk',type:'trunk',t:'My reading',children:subs};
+}
+function buildJourney(){
+  const kids={};for(const n of S.nodes)(kids[n.p||'__']??=[]).push(n);
+  const mk=(n,col,root)=>{const ch=(kids[n.id]||[]).map(x=>mk(x,col,false));
+    return{key:n.id,type:n.k==='read'?'read':(root?'exp':'page'),node:n,t:n.t,at:n.at,col,ic:n.k==='read'?'scroll':iconOf(n),children:ch,n:1+ch.reduce((a,c)=>a+c.n,0)}};
+  return{key:'trunk',type:'trunk',t:'My reading',children:(kids.__||[]).map(n=>mk(n,hue(catOf(n).s),true)).sort(SORT[S.order]||SORT.az)};
+}
+const label=d=>{const x=d.data;return trunc(x.t,x.type==='read'?30:28)+(x.children===null?`  +${x.n}`:'')};
+
+/* ---------- drawing ---------- */
+function drawMap(focus){
+  renderStats();renderTrail();
+  if(!g)return;
+  g.selectAll('*').remove();ns=null;H=null;
+  if(!S.nodes.length){g.append('text').attr('class','empty').attr('x',40).attr('y',220).text('The garden is bare. Draw or search for a topic in the book to plant the first seed.');return}
+  H=d3.hierarchy(S.view==='journey'?buildJourney():buildSubject(),d=>d.children);
+  d3.tree().nodeSize([52,1]).separation((a,b)=>(a.parent===b.parent?1:1.35)*(a.data.type==='read'&&b.data.type==='read'?.7:1))(H);
+  // measure labels, then set each depth's column so vines always have room to grow
+  const maxW=[],maxR=[];
+  H.each(d=>{const t=d.data.type,[r,lx]=GEOM[t];d.r=r;d.lab=label(d);
+    d.w=t==='subj'?lx+tw(d.lab,FONT.subj)+24+14:lx+tw(d.lab,FONT[t])+8;
+    maxW[d.depth]=Math.max(maxW[d.depth]||0,d.w);maxR[d.depth]=Math.max(maxR[d.depth]||0,r)});
+  const colX=[0];for(let i=1;i<maxW.length;i++)colX[i]=colX[i-1]+maxW[i-1]+84+maxR[i];
+  H.each(d=>{d.y=colX[d.depth]});
+
+  const cur=byId(S.cur),line=cur?lineage(cur).filter(x=>x.k==='topic'):[];
+  lineIdx=new Map();
+  if(S.view==='journey')line.forEach((x,i)=>lineIdx.set(x.id,i));
+  else line.forEach((x,i)=>lineIdx.set(x.t.toLowerCase(),i));
+  const onLine=d=>d.data.node&&d.data.type!=='read'?lineIdx.get(S.view==='journey'?d.data.key:d.data.t.toLowerCase()):undefined;
+  const isCur=d=>!!(cur&&d.data.node&&(S.view==='journey'?d.data.key===cur.id:d.data.type==='page'&&d.data.t.toLowerCase()===cur.t.toLowerCase()));
+
+  const lg=g.append('g'),tg=g.append('g'),ng=g.append('g');
+  const links=H.links();
+  ls=lg.selectAll('g').data(links).join('g').each(function(l){
+    const s=d3.select(this),rd=l.target.data.type==='read';
+    if(rd){s.append('path').attr('class','trailline');return}
+    s.append('path').attr('class','vine').style('stroke',vineC(l.target.data.col)).style('stroke-width',Math.max(1.8,7.5-l.target.depth*1.5)+'px');
+    s.append('path').attr('class','strand');
+    s.append('path').attr('class','leaves');
+    s.append('path').attr('class','curl').attr('d','M0 0c3-4 8-5 9-1s-4 5-5 1 2-3 3-1');
+    s.append('use').attr('href','#bloom').attr('x',-6.5).attr('y',-6.5).attr('width',13).attr('height',13).style('--petal',FILLS[l.target.data.col]);
+  });
+  thr=tg.append('path').attr('class','thread');
+
+  ns=ng.selectAll('g').data(H.descendants()).join('g')
+    .attr('class',d=>`nd t-${d.data.type}${isCur(d)?' cur':''}${d.data.children===null?' folded':''}`)
+    .attr('tabindex',0).attr('role','button')
+    .on('click',(e,d)=>act(d)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(d)}})
+    .call(drag);
+  ns.append('title').text(tip);
+  ns.each(function(d){
+    const s=d3.select(this),t=d.data.type,[r,lx]=GEOM[t],col=d.data.col;
+    if(t==='trunk'){
+      s.append('circle').attr('class','ring').attr('r',30).style('stroke','var(--gold)').style('stroke-width','3px');
+      s.append('circle').attr('r',25.5).attr('fill','none').style('stroke','var(--verm)');
+      s.append('use').attr('href','#hare').attr('x',-23).attr('y',-25).attr('width',46).attr('height',46);
+      s.append('text').attr('x',lx).attr('dy','.35em').text(d.lab);return;
+    }
+    if(t==='subj'){
+      s.append('path').attr('class','shield').attr('d','M-17-19h34v15c0 13-9 19-17 23-8-4-17-10-17-23z').style('stroke',FILLS[col]);
+      s.append('path').attr('class','shield2').attr('d','M-13-15h26v11c0 10-7 15-13 18-6-3-13-8-13-18z');
+      s.append('use').attr('href','#i-'+d.data.ic).attr('x',-13).attr('y',-16).attr('width',26).attr('height',26);
+      const L=tw(d.lab,FONT.subj)+24,x0=lx;
+      s.append('path').attr('d',`M${x0+L-6},-8h20l-6 8.5 6 8.5h-20z`).style('fill',FILLS[col]);
+      s.append('path').attr('d',`M${x0+L-6},-8h20l-6 8.5 6 8.5h-20z`).style('fill','#0000003a');
+      s.append('rect').attr('class','band').attr('x',x0).attr('y',-12).attr('width',L).attr('height',24).style('fill',FILLS[col]);
+      s.append('path').attr('class','bandline').attr('d',`M${x0},-12h${L}M${x0},12h${L}`);
+      s.append('text').attr('class','rt').attr('x',x0+12).attr('dy','.36em').text(d.lab);return;
+    }
+    if(t==='field'){
+      for(const [x,y] of [[-7.5,0],[7.5,0],[0,-7.5],[0,7.5]])s.append('circle').attr('class','ring').attr('cx',x).attr('cy',y).attr('r',10.5).style('stroke',vineC(col));
+      s.append('circle').attr('r',11.5).style('fill','var(--pg)');
+      s.append('use').attr('href','#i-'+d.data.ic).attr('x',-12.5).attr('y',-12.5).attr('width',25).attr('height',25);
+      s.append('text').attr('x',lx).attr('dy','.35em').text(d.lab);return;
+    }
+    if(t==='read'){
+      s.append('circle').attr('r',11).attr('fill','transparent');
+      s.append('use').attr('href','#i-scroll').attr('x',-10).attr('y',-10).attr('width',20).attr('height',20);
+      s.append('text').attr('x',lx).attr('dy','.35em').text(d.lab);return;
+    }
+    // page or expedition
+    if(isCur(d))s.append('circle').attr('class','halo').attr('r',r+6);
+    if(t==='exp')s.append('circle').attr('r',r+3).style('fill','var(--pg)').style('stroke','var(--gold)').style('stroke-width','2.5px');
+    s.append('circle').attr('class','ring').attr('r',r).style('stroke',isCur(d)?'var(--verm)':vineC(col)).style('stroke-width',isCur(d)?'3px':null);
+    const iz=t==='exp'?25:22;
+    s.append('use').attr('href','#i-'+d.data.ic).attr('x',-iz/2).attr('y',-iz/2).attr('width',iz).attr('height',iz);
+    s.append('text').attr('x',lx).attr('dy','.35em').text(d.lab);
+    const k=onLine(d);
+    if(k!==undefined&&line.length>1){const b=s.append('g').attr('class','badge').attr('transform',`translate(${-r+1},${-r-1})`);b.append('circle').attr('r',9);b.append('text').attr('dy','.35em').text(k+1)}
+  });
+  place();upd();
+  if(focus)findMe(true);
+}
+function tip(d){
+  const x=d.data;
+  if(x.type==='subj'||x.type==='field')return`${x.t}: ${x.n} ${x.n===1?'page':'pages'}. Click to ${x.children===null?'unfold':'fold'}, drag to move.`;
+  if(x.type==='read')return`${x.node.src}: ${x.t}`;
+  if(x.type==='trunk')return'Everything you have read. Click to see the whole garden.';
+  return`${x.t}. Click to read it in the book.`;
+}
+function place(){
+  const off=S.off[S.view]||{};
+  H.each(d=>{const o=off[d.data.key]||[0,0],p=d.parent;d.ax=(p?p.ax:0)+o[0];d.ay=(p?p.ay:0)+o[1];d.px=d.y+d.ax;d.py=d.x+d.ay});
+}
+function geo(l){
+  const s=l.source,t=l.target;
+  const x0=s.px+(s.w||0)+2,y0=s.py,x1=t.px-(t.r||0)-4,y1=t.py,m=(x0+x1)/2;
+  const B=u=>{const v=1-u,a=v*v*v,b=3*v*v*u,c=3*v*u*u,d=u*u*u;return[a*x0+(b+c)*m+d*x1,(a+b)*y0+(c+d)*y1]};
+  const D=u=>{const v=1-u,dx=3*v*v*(m-x0)+3*u*u*(x1-m),dy=6*v*u*(y1-y0),h=Math.hypot(dx,dy)||1;return[dx/h,dy/h]};
+  return{x0,y0,x1,y1,m,B,D,L:Math.hypot(x1-x0,y1-y0)*1.08};
+}
+const f1=v=>v.toFixed(1);
+const mainD=q=>`M${f1(q.x0)},${f1(q.y0)}C${f1(q.m)},${f1(q.y0)} ${f1(q.m)},${f1(q.y1)} ${f1(q.x1)},${f1(q.y1)}`;
+function strandD(q,seed){
+  const N=Math.max(8,Math.ceil(q.L/6)),k=Math.max(1.5,q.L/55),A=3.4,ph=seed%7;let p='';
+  for(let i=0;i<=N;i++){const u=i/N,[x,y]=q.B(u),[dx,dy]=q.D(u),o=A*Math.sin(u*Math.PI*2*k+ph)*Math.min(1,u*6,(1-u)*6);p+=(i?'L':'M')+f1(x-dy*o)+','+f1(y+dx*o)}
+  return p;
+}
+function leavesD(q,seed){
+  const n=Math.floor(q.L/28);let p='';
+  for(let i=1;i<n;i++){
+    const u=i/n,[x,y]=q.B(u),[dx,dy]=q.D(u),an=((i+seed)%2?1:-1)*.8,ca=Math.cos(an),sa=Math.sin(an),ax=dx*ca-dy*sa,ay=dx*sa+dy*ca;
+    const tx=x+ax*12,ty=y+ay*12,mx=x+ax*6,my=y+ay*6,px=-ay*4.2,py=ax*4.2;
+    p+=`M${f1(x)},${f1(y)}Q${f1(mx+px)},${f1(my+py)} ${f1(tx)},${f1(ty)}Q${f1(mx-px)},${f1(my-py)} ${f1(x)},${f1(y)}Z`;
+  }
+  return p;
+}
+function upd(){
+  ns.attr('transform',d=>`translate(${f1(d.px)},${f1(d.py)})`);
+  ls.each(function(l){
+    const s=d3.select(this),q=geo(l),seed=hash(l.target.data.key);
+    if(l.target.data.type==='read'){s.select('.trailline').attr('d',mainD(q));return}
+    s.select('.vine').attr('d',mainD(q));
+    s.select('.strand').attr('d',strandD(q,seed));
+    s.select('.leaves').attr('d',leavesD(q,seed));
+    const [cx,cy]=q.B(.4),[dx,dy]=q.D(.4),side=seed%2?1:-1;
+    s.select('.curl').attr('display',q.L>110?null:'none').attr('transform',`translate(${f1(cx)},${f1(cy)}) rotate(${f1(Math.atan2(dy,dx)*180/Math.PI)}) scale(1,${side})`);
+    const [bx,by]=q.B(.7);
+    s.select('use').attr('display',q.L>90&&seed%3!==0?null:'none').attr('transform',`translate(${f1(bx)},${f1(by)})`);
+  });
+  // the red thread follows the current rabbit hole from its first step to here
+  const pts=[];
+  if(lineIdx.size>1)for(const d of H.descendants()){const k=d.data.node&&d.data.type!=='read'?lineIdx.get(S.view==='journey'?d.data.key:d.data.t.toLowerCase()):undefined;if(k!==undefined)pts[k]=d}
+  const seq=pts.filter(Boolean);
+  let p='';
+  if(seq.length>1){
+    if(S.view==='journey'){
+      for(let i=1;i<seq.length;i++){const q=geo({source:seq[i-1],target:seq[i]});q.x0=seq[i-1].px;q.x1=seq[i].px;q.m=(q.x0+q.x1)/2;p+=mainD(q)}
+    }else{
+      p=`M${f1(seq[0].px)},${f1(seq[0].py)}`;
+      for(let i=1;i<seq.length;i++){const a=seq[i-1],b=seq[i],dx=b.px-a.px,dy=b.py-a.py,bend=i%2?.28:-.28;
+        p+=`Q${f1((a.px+b.px)/2-dy*bend)},${f1((a.py+b.py)/2+dx*bend)} ${f1(b.px)},${f1(b.py)}`}
+    }
+  }
+  thr.attr('d',p);
+}
+
+/* ---------- dragging: move freely, or drop onto something to refile ---------- */
+const ACCEPT={subject:{page:['field','subj','page'],read:['page'],field:['subj','field']},journey:{page:['page','exp','trunk'],exp:['page','exp','trunk'],read:['page','exp']}};
+const drag=window.d3?d3.drag().clickDistance(6)
+  .on('start',(e,d)=>{dragSub=new Set(d.descendants());target=null})
+  .on('drag',(e,d)=>{
+    const off=S.off[S.view]??={};const o=off[d.data.key]??=[0,0];o[0]+=e.dx;o[1]+=e.dy;
+    place();upd();
+    const ok=(ACCEPT[S.view]||{})[d.data.type]||[];let best=null,bd=1e9;
+    for(const x of H.descendants()){
+      if(dragSub.has(x)||x===d.parent||!ok.includes(x.data.type))continue;
+      const dd=Math.hypot(x.px-d.px,x.py-d.py);
+      if(dd<36&&dd<bd){bd=dd;best=x}
+    }
+    target=best;ns.classed('target',x=>x===target);
+  })
+  .on('end',(e,d)=>{
+    if(ns)ns.classed('target',false);
+    const x=target;target=null;
+    if(x){
+      const snap=JSON.stringify(S.nodes),msg=drop(d,x);
+      if(msg){delete S.off[S.view][d.data.key];save();drawMap(false);toast(msg,()=>{S.nodes=JSON.parse(snap);save();drawMap(false)});return}
+    }
+    save();
+  }):()=>{};
+function drop(d,x){
+  const a=d.data,b=x.data;
+  if(S.view==='subject'){
+    if(a.type==='page'){
+      const c=b.type==='field'?{s:b.s,f:b.f}:b.type==='subj'?{s:b.t,f:'General'}:catOf(b.node),o=catOf(a.node);
+      if(o.s===c.s&&o.f===c.f)return null;
+      setCat(a.t,c,true);unfold(c);return`Filed “${a.t}” under ${c.s} › ${c.f}`;
+    }
+    if(a.type==='read'){if(a.node.p===b.node.id)return null;a.node.p=b.node.id;return`Pinned to “${b.t}”`}
+    if(a.type==='field'){
+      const c=b.type==='subj'?{s:b.t,f:a.f}:{s:b.s,f:b.f};
+      if(c.s===a.s&&c.f===a.f)return null;
+      for(const p of a.pages)setCat(p.t,c,true);unfold(c);
+      return`Moved the ${a.f} shelf into ${c.s} › ${c.f}`;
+    }
+    return null;
+  }
+  const np=b.type==='trunk'?null:b.node.id;
+  if(a.node.p===np)return null;
+  a.node.p=np;return np?`Moved under “${b.t}”`:`“${a.t}” is now its own rabbit hole`;
+}
+function readIt(n){S.cur=n.id;save();location.href='index.html'}
+function act(d){
+  const t=d.data.type;
+  if(t==='trunk'){fitAll();return}
+  if(t==='subj'||t==='field'){if(S.fold[d.data.key])delete S.fold[d.data.key];else S.fold[d.data.key]=1;save();drawMap(false);return}
+  const n=d.data.node;
+  if(t==='read'){if(n.u)window.open(n.u,'_blank','noopener');return}
+  readIt(n);
+}
+function findMe(anim){
+  if(!H||!zoom)return;
+  const cur=byId(S.cur);if(!cur)return;
+  const d=H.descendants().find(x=>x.data.node&&(S.view==='journey'?x.data.key===cur.id:x.data.type==='page'&&x.data.t.toLowerCase()===cur.t.toLowerCase()));
+  if(!d)return;
+  const k=Math.max(d3.zoomTransform(svgEl).k,.75);
+  const tgt=d3.zoomIdentity.translate(svgEl.clientWidth*.45-d.px*k,svgEl.clientHeight/2-d.py*k).scale(k);
+  (anim&&!reduceMotion()?svg.transition().duration(650):svg).call(zoom.transform,tgt);
+}
+function fitAll(){
+  if(!g||!S.nodes.length)return;
+  const b=g.node().getBBox(),w=svgEl.clientWidth,h=svgEl.clientHeight;
+  const k=Math.min(w/(b.width+120),h/(b.height+120),1.3);
+  (reduceMotion()?svg:svg.transition().duration(500)).call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(k).translate(-(b.x+b.width/2),-(b.y+b.height/2)));
+}
+function renderStats(){
+  const topics=S.nodes.filter(n=>n.k==='topic'),reads=S.nodes.filter(n=>n.k==='read').length;
+  const subs=new Set(topics.map(n=>catOf(n).s).filter(s=>s!==UNSORTED.s)).size,holes=topics.filter(n=>!n.p).length;
+  $('#stats').textContent=S.nodes.length?`${topics.length} pages · ${reads} outside reads · ${subs} ${subs===1?'subject':'subjects'} · ${holes} ${holes===1?'rabbit hole':'rabbit holes'}`:'Nothing planted yet';
+}
+function renderTrail(){
+  const n=byId(S.cur);
+  if(!n){$('#trail').hidden=true;return}
+  $('#trail').hidden=false;
+  const line=lineage(n),root=line[0];
+  $('#tsub').textContent=(FROM[root.from]||'')+(line.length>1?`, then ${line.length-1} ${line.length===2?'step':'steps'} down. The red thread on the map follows it.`:'. You are at the very start.');
+  $('#tlist').innerHTML=line.map((x,i)=>`<li${i===line.length-1?' class="here"':''}><button type="button" data-id="${x.id}" title="Read “${esc(x.t)}” in the book"><span class="rd">${icoSvg(iconOf(x))}<span class="n">${i+1}</span></span><span class="pt">${esc(x.t)}</span></button></li>`).join('');
+}
+
+/* ---------- controls ---------- */
+const HINTS={subject:'Drag a page onto a shelf to refile it · click a shield or shelf to fold it · drag the parchment to wander',
+  journey:'Each rabbit hole grows from the trunk · drag a page onto another to move it · click a page to read it'};
+function setView(v){
+  S.view=v;save();
+  $('#vs').setAttribute('aria-pressed',v==='subject');$('#vj').setAttribute('aria-pressed',v==='journey');
+  $('#hint').textContent=HINTS[v];drawMap(false);requestAnimationFrame(()=>findMe(false));
+}
+$('#vs').onclick=()=>setView('subject');$('#vj').onclick=()=>setView('journey');
+$('#ord').value=S.order;
+$('#ord').onchange=e=>{S.order=e.target.value;save();drawMap(false)};
+$('#here').onclick=()=>findMe(true);
+$('#fit').onclick=fitAll;
+$('#tidy').onclick=()=>{const old=S.off[S.view];delete S.off[S.view];save();drawMap(false);findMe(true);if(old&&Object.keys(old).length)toast('Everything is back in its place',()=>{S.off[S.view]=old;save();drawMap(false)})};
+$('#tlist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){const n=byId(b.dataset.id);if(n)readIt(n)}});
+$('#exp').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const d=new Date();a.download=`rabbit-hole-atlas-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('#impb').onclick=()=>$('#imp').click();
+$('#imp').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const s=JSON.parse(await f.text());if(!Array.isArray(s.nodes))throw 0;
+    if(!confirm(`Replace your current atlas with this copy of ${s.nodes.length} entries?`))return;
+    localStorage.setItem(KEY,JSON.stringify(s));loadS();save();$('#ord').value=S.order;setView(S.view);sweep();
+  }catch(err){toast('That file is not an atlas copy.')}
+  e.target.value='';
+};
+onCat=()=>drawMap(false);
+window.addEventListener('storage',e=>{if(e.key===KEY){loadS();drawMap(false)}});
+let rsT;new ResizeObserver(()=>{clearTimeout(rsT);rsT=setTimeout(()=>findMe(false),120)}).observe(svgEl);
+if(innerWidth<760)$('#trail').open=false;
+
+setView(S.view);
+document.fonts?.ready.then(()=>{drawMap(false);findMe(false)});
+sweep();
+}
+</script>
+</body>
+</html>
