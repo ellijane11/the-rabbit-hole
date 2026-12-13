@@ -10,8 +10,25 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pirata+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-main{max-width:980px;margin:0 auto;padding:clamp(16px,2.4vw,30px) max(3vw,16px) 40px}
-.page{background:var(--pg);border:2px solid var(--gold2);outline:1px solid var(--lapis);outline-offset:-7px;padding:clamp(20px,3.4vw,44px) clamp(18px,3.4vw,48px) clamp(24px,3vw,40px)}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;display:flex}
+main>.frame{flex:1;display:flex}
+.page{flex:1;background:var(--pg);border:2px solid var(--gold2);outline:1px solid var(--lapis);outline-offset:-7px;padding:clamp(20px,3vw,44px) clamp(18px,3.4vw,56px) clamp(20px,2.4vw,32px);
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;}
+.page>.top,.page>.colophon{grid-column:1/-1}
+@media(min-width:1100px){
+  .page{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);column-gap:0}
+  .page .read{padding-right:clamp(28px,3vw,56px)}
+  .page .side{border-left:1px dotted color-mix(in srgb,var(--gold) 70%,transparent);padding-left:clamp(28px,3vw,56px)}
+  .page .side>h2:first-child{margin-top:14px}
+}
+.colophon{grid-column:1/-1}
+@media(min-width:1100px){
+  .page{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}
+  .page .side{border-left:1px dotted color-mix(in srgb,var(--gold) 70%,transparent);padding-left:clamp(28px,3.6vw,64px);margin-left:calc(-1 * clamp(28px,3.6vw,64px) / 2)}
+  .page .side>h2:first-child{margin-top:18px}
+}
+.colophon{text-align:center;color:var(--mute);font-size:14px;font-style:italic;margin:30px 0 0;padding-top:12px;border-top:1px dotted color-mix(in srgb,var(--gold) 70%,transparent)}
 
 /* search */
 .search{position:relative;display:flex;gap:6px;flex:1 1 260px;max-width:420px}
@@ -55,7 +72,7 @@ ol.path .vn svg{width:44px;height:22px;display:block}
 #fig{float:right;width:min(42%,260px);margin:6px 0 14px 22px;display:none}
 #fig img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 6px 6px;border:3px solid var(--gold);outline:1.5px solid var(--lapis);outline-offset:3px;background:var(--pg2)}
 @media(max-width:520px){#fig{float:none;width:70%;margin:6px auto 16px}}
-#body p{margin:0 0 .9em;max-width:70ch}
+#body p{margin:0 0 .9em;max-width:90ch}
 #body p:first-child::first-letter{float:left;font:400 66px/.82 "UnifrakturMaguntia","Pirata One",serif;color:#f5d98a;background:var(--tile);
   background-image:radial-gradient(circle at 20% 25%,#ffffff26 0 2px,transparent 3px),radial-gradient(circle at 75% 70%,#ffffff26 0 2px,transparent 3px);
   background-size:14px 14px;padding:10px 10px 8px;margin:5px 12px 0 0;border:3px solid var(--gold);outline:1.5px solid var(--verm);outline-offset:-6px}
@@ -85,7 +102,6 @@ dialog textarea{width:100%;min-height:240px;resize:vertical;line-height:1.5}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
 .two label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
 @media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
-footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padding:10px 16px 30px}
 </style>
 </head>
 <body>
@@ -121,18 +137,23 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
     <svg class="corner bl" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
     <svg class="corner br" aria-hidden="true" style="--petal:#c98aa8"><use href="#tile"/></svg>
     <article class="page" id="page">
+      <div class="top">
       <div class="pathbox">
         <div class="pathhead"><span id="origin"></span><a href="atlas.html" id="seemap">See this hole on the atlas</a></div>
         <ol class="path" id="path" aria-label="Your path down this rabbit hole"></ol>
       </div>
       <div class="meta"><button id="up" type="button">Climb back up</button><button id="prune" type="button">Prune this branch</button></div>
+      </div>
+      <div class="read">
       <div class="ribwrap"><h1 class="rib" id="t">Opening the book…</h1></div>
       <p id="desc"></p>
       <p class="filed">Filed under <button type="button" id="catb" class="catb">sorting…</button></p>
       <figure id="fig"><img id="img" alt=""></figure>
       <div id="body"><p class="wait">Consulting the scriptorium…</p></div>
       <div class="readrow"><button class="btn" id="more" type="button" hidden>Keep reading</button><a class="chip" id="full" target="_blank" rel="noopener">Read the whole folio on Wikipedia</a></div>
+      </div>
 
+      <div class="side">
       <h2>Rabbit holes</h2>
       <p class="sub">Every link in the text above is a door too. Each jump adds a step to your path.</p>
       <div id="holes"></div>
@@ -148,10 +169,11 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
         <label class="sr" for="lu">Link</label><input id="lu" type="url" placeholder="Link (optional)">
         <button class="btn" type="submit">Pin to the atlas</button>
       </form>
+      </div>
+      <p class="colophon">Text from Wikipedia and Hacker News, fetched live. Your reading lives only in this browser; save a copy from the atlas to keep it safe.</p>
     </article>
   </section>
 </main>
-<footer>Text from Wikipedia and Hacker News, fetched live. Your reading lives only in this browser; save a copy from the atlas to keep it safe.</footer>
 
 <dialog id="dlg">
   <h2>My topics</h2>
