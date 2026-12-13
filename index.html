@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rabbit hole atlas</title>
-<meta name="claude:search" content="A curiosity engine styled like an illuminated manuscript. Draw a random topic, read it, then follow links deeper into Wikipedia, Reddit, Substack and essays. Every page you visit grows on a vine-like tree map you can click to go back.">
+<meta name="claude:search" content="A curiosity engine styled like an illuminated manuscript. Draw a random topic, read it, then follow links deeper into Wikipedia, Reddit, Substack and essays. Every page grows on a vine-like tree map, sorted automatically into subjects and shelves, that you can drag to rearrange and click to go back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pirata+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
@@ -26,6 +26,8 @@
   --rib:light-dark(#a6d8dc,#2d6870);
   --rib2:light-dark(#6fb0b8,#1d4a51);
   --ribink:light-dark(#1d2d4a,#eef7f4);
+  --c0:light-dark(#2b4799,#8ea8ec);--c1:light-dark(#a3342b,#e8806f);--c2:light-dark(#4f6f40,#8fb67a);--c3:light-dark(#8d3b5e,#d98fb2);
+  --c4:light-dark(#8a6524,#dcb565);--c5:light-dark(#2d6870,#74c3cb);--c6:light-dark(#5d4386,#b5a0e0);
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -147,9 +149,33 @@ input,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px soli
 .nd .dia{fill:var(--tile);stroke:var(--pg);stroke-width:1}
 .nd .halo{fill:none;stroke:var(--verm);stroke-width:1.6;stroke-dasharray:3 3}
 .nd text{font:15px "EB Garamond",serif;fill:var(--ink);paint-order:stroke;stroke:var(--pg);stroke-width:4px;stroke-linejoin:round}
-.nd.root text{font:19px "Pirata One",serif}
+.nd.t-exp text{font:19px "Pirata One",serif}
+.nd.t-trunk text{font:24px "Pirata One",serif}
+.nd .hit{fill:transparent;stroke:none}
+.nd.t-subj rect{stroke:var(--gold);stroke-width:1.5}
+.nd.t-subj text{font:18px "Pirata One",serif;fill:#fbf2dc;stroke:none}
+.nd.t-field rect{fill:var(--pg2);stroke-width:2}
+.nd.t-field text{font:600 15px "EB Garamond",serif;fill:var(--ink);stroke:none}
+.nd.folded rect{stroke-dasharray:5 3}
+.nd.target rect{stroke:var(--verm)!important;stroke-width:3.5}
+.nd.target .hit{fill:color-mix(in srgb,var(--verm) 30%,transparent)}
+.nd.target .c{stroke:var(--verm);stroke-width:3}
+.seg{display:inline-flex;border:2px solid var(--gold);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--pg);min-height:38px;padding:0 12px;cursor:pointer;font-size:15px}
+.seg button+button{border-left:1.5px solid var(--gold)}
+.seg button[aria-pressed=true]{background:var(--deep);color:#f3e7c9}
+.osel{min-height:38px;font-size:15px;background:var(--pg);color:var(--ink)}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--deep);color:#f3e7c9;padding:6px 6px 6px 14px;border-radius:6px;display:flex;gap:12px;align-items:center;font-size:15px;z-index:3;width:max-content;max-width:calc(100% - 24px);box-shadow:0 4px 14px #0004}
+.toast button{background:#f3e7c9;color:#23336e;border:0;border-radius:4px;min-height:34px;padding:0 12px;cursor:pointer;font-weight:600}
+.filed{margin:-6px 0 14px;font-size:16px;color:var(--mute);font-style:italic}
+.catb{font-style:normal;background:var(--pg2);border:1.5px solid var(--gold);border-radius:999px;min-height:34px;padding:0 12px;color:var(--lapis);cursor:pointer;font-size:15px}
+.catb:hover{border-color:var(--verm);color:var(--verm)}
+.chip.shelf{cursor:pointer;font-size:15px;min-height:38px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.two label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
 .nd.cur text{font-weight:600;fill:var(--verm)}
-.nd.read text{font-style:italic;fill:var(--lapis);font-size:14px}
+.nd.t-read text{font-style:italic;fill:var(--lapis);font-size:14px}
 .nd:hover text{fill:var(--verm)}
 .empty{fill:var(--mute);font:italic 17px "EB Garamond",serif}
 
@@ -227,6 +253,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
       <div class="meta"><span id="origin"></span><span><button id="up" type="button">Climb back up</button> <button id="prune" type="button">Prune this branch</button></span></div>
       <div class="ribwrap"><h1 class="rib" id="t">Opening the book…</h1></div>
       <p id="desc"></p>
+      <p class="filed">Filed under <button type="button" id="catb" class="catb">sorting…</button></p>
       <figure id="fig"><img id="img" alt=""></figure>
       <div id="body"><p class="wait">Consulting the scriptorium…</p></div>
       <div class="readrow"><button class="btn" id="more" type="button" hidden>Keep reading</button><a class="chip" id="full" target="_blank" rel="noopener">Read the whole folio on Wikipedia</a></div>
@@ -253,8 +280,14 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
     <div class="ahead">
       <div><h2>The atlas</h2><div id="stats"></div></div>
       <div class="abtn">
+        <div class="seg" role="group" aria-label="Arrange the map by"><button type="button" id="vs">By subject</button><button type="button" id="vj">By journey</button></div>
+        <label class="sr" for="ord">Order</label>
+        <select id="ord" class="osel"><option value="az">A to Z</option><option value="new">Newest first</option><option value="big">Biggest first</option></select>
+      </div>
+      <div class="abtn">
         <button class="btn" id="here" type="button">Find me</button>
         <button class="btn" id="fit" type="button">Whole map</button>
+        <button class="btn" id="tidy" type="button">Tidy up</button>
         <button class="btn" id="big" type="button">Unroll</button>
         <button class="btn" id="exp" type="button">Save copy</button>
         <button class="btn" id="impb" type="button">Load copy</button>
@@ -271,7 +304,8 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
         <path d="M0-46 6-6 0 0z" fill="var(--verm)"/>
         <text y="-38" x="10" font-family="Pirata One,serif" font-size="13" fill="var(--verm)">N</text>
       </svg>
-      <div class="hint">Drag to wander, scroll to zoom, click a bloom to return</div>
+      <div class="hint" id="hint"></div>
+      <div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>
     </div>
   </aside>
 </main>
@@ -283,6 +317,18 @@ footer{text-align:center;color:var(--mute);font-size:14px;font-style:italic;padd
   <label class="sr" for="ta">Topics</label>
   <textarea id="ta"></textarea>
   <div class="drow"><span id="cnt"></span><button class="btn" id="dcancel" type="button">Close</button><button class="btn draw" id="dsave" type="button" style="font-size:19px">Keep this list</button></div>
+</dialog>
+
+<dialog id="cdlg">
+  <h2>File this page</h2>
+  <p class="sub">Choose a shelf, or make a new one. You can also drag pages onto shelves right on the map.</p>
+  <div class="chips" id="shelves"></div>
+  <div class="two">
+    <label>Subject<input id="cs" list="subjl" placeholder="History"></label>
+    <label>Shelf<input id="cf" placeholder="Medieval Europe"></label>
+  </div>
+  <datalist id="subjl"></datalist>
+  <div class="drow"><button class="btn" id="cauto" type="button">Let the library decide</button><button class="btn" id="cclose" type="button">Close</button><button class="btn draw" id="csave" type="button" style="font-size:19px">File it</button></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -301,6 +347,7 @@ const CURATED=`Voynich manuscript|Codex Seraphinianus|Antikythera mechanism|Phai
 
 let S={nodes:[],cur:null,list:[],src:'mixed'};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.nodes))S=Object.assign(S,s)}catch(e){}
+const fixS=()=>{S.view??='subject';S.off??={};S.fold??={};S.order??='az';S.list??=[]};fixS();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const byId=id=>S.nodes.find(n=>n.id===id);
 const kidsOf=id=>S.nodes.filter(n=>n.p===id);
@@ -358,7 +405,7 @@ async function draw(){
 function dive(t,from){
   const cur=byId(S.cur);
   let n=S.nodes.find(x=>x.p===(cur?cur.id:null)&&x.k==='topic'&&x.t.toLowerCase()===t.toLowerCase());
-  if(!n){n={id:uid(),t,k:'topic',p:cur?cur.id:null,at:Date.now(),from};S.nodes.push(n);save()}
+  if(!n){n={id:uid(),t,k:'topic',p:cur?cur.id:null,at:Date.now(),from};const c=sameT(t).find(x=>x.cat);if(c)n.cat={...c.cat};S.nodes.push(n);save()}
   open(n,null,true);
 }
 function logRead(title,url,src){
@@ -393,8 +440,9 @@ function copy(src,dst,links){
   }
 }
 async function open(n,s,focus){
-  const my=++token;S.cur=n.id;save();
-  renderTrail();drawMap(focus);renderElse(n.t);
+  const my=++token;S.cur=n.id;
+  if(catOf(n)!==UNSORTED)unfold(catOf(n));save();
+  renderTrail();drawMap(focus);renderElse(n.t);showCat();
   $('#t').textContent=n.t;$('#desc').textContent='';$('#fig').style.display='none';
   $('#body').className='';$('#body').innerHTML='<p class="wait">Consulting the scriptorium…</p>';
   $('#more').hidden=true;$('#holes').innerHTML='';$('#hn').innerHTML='';
@@ -403,11 +451,12 @@ async function open(n,s,focus){
   try{s=s||await summary(n.t)}catch(e){s=null}
   if(my!==token)return;
   if(s){
-    if(s.title&&s.title!==n.t){n.t=s.title;save();$('#t').textContent=n.t;$('#full').href=wurl(n.t);renderTrail();drawMap(false);renderElse(n.t)}
+    if(s.title&&s.title!==n.t){n.t=s.title;save();$('#t').textContent=n.t;$('#full').href=wurl(n.t);renderTrail();drawMap(false);renderElse(n.t);showCat()}
     $('#desc').textContent=s.description||'';
     const src=s.thumbnail?.source;
     if(src){$('#img').src=src;$('#img').alt=s.title;$('#fig').style.display='block'}
   }
+  ensureCat(n);
   let doc=null;
   try{const r=await api({action:'parse',page:n.t,prop:'text',redirects:1,disableeditsection:1,disabletoc:1});doc=new DOMParser().parseFromString(r.parse.text,'text/html')}catch(e){}
   if(my!==token)return;
@@ -501,53 +550,211 @@ function renderTrail(){
   $('#up').hidden=!n.p;
 }
 
+/* ---------- sorting into subjects ---------- */
+const LW='https://api.wikimedia.org/service/lw/inference/v1/models/outlink-topic-model:predict';
+const SUBJ={'Culture':'Arts and culture','STEM':'Science and nature','History and Society':'History and society','Geography':'Places'};
+const FIELD={'Biography':'People','STEM':'General science','Geographical':'Landscapes'};
+const UNSORTED={s:'Not yet sorted',f:'Waiting to be filed'};
+function catFrom(topic){
+  const p=topic.replace(/\*/g,'').replace(/_/g,' ').split('.');
+  let f=p[0]==='Geography'?(p[1]==='Regions'?(p[2]||'Regions'):p[1]):p[p.length-1];
+  f=FIELD[f]||f;if(f===p[0])f='General';
+  return{s:SUBJ[p[0]]||p[0],f};
+}
+async function classify(t){
+  try{
+    const r=await fetch(LW,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page_title:t,lang:'en',threshold:.1})});
+    if(!r.ok)return null;
+    const res=((await r.json()).prediction?.results||[]).sort((a,b)=>b.score-a.score);
+    if(!res.length)return null;
+    return catFrom((res.find(x=>!x.topic.endsWith('*')&&x.score>=.2)||res[0]).topic);
+  }catch(e){return null}
+}
+const sameT=t=>S.nodes.filter(n=>n.k==='topic'&&n.t.toLowerCase()===t.toLowerCase());
+const catOf=n=>n.cat||sameT(n.t).find(x=>x.cat)?.cat||UNSORTED;
+function setCat(t,c,man){for(const n of sameT(t)){n.cat={s:c.s,f:c.f};if(man)n.man=true;else delete n.man}}
+function unfold(c){delete S.fold['s:'+c.s];delete S.fold['f:'+c.s+'/'+c.f]}
+const pending=new Set();
+async function ensureCat(n){
+  if(n.cat||pending.has(n.t))return;
+  const have=sameT(n.t).find(x=>x.cat);if(have){n.cat={...have.cat};save();return}
+  pending.add(n.t);
+  const c=await classify(n.t);pending.delete(n.t);
+  if(!c||sameT(n.t).some(x=>x.cat))return;
+  setCat(n.t,c);
+  const isCur=byId(S.cur)?.t===n.t;
+  if(isCur)unfold(c);
+  save();drawMap(isCur);if(isCur)showCat();
+}
+async function sweep(){for(const n of S.nodes.filter(x=>x.k==='topic'&&!x.cat))await ensureCat(n)}
+function showCat(){
+  const n=byId(S.cur);if(!n)return;const c=catOf(n);
+  $('#catb').textContent=c===UNSORTED?'sorting…':c.s+' › '+c.f;
+}
+
 /* ---------- atlas ---------- */
-const svgEl=$('#map');let svg,g,zoom,lastRoot=null;
+const svgEl=$('#map');let svg,g,zoom,H=null,ns=null,ls=null,lv=null,target=null,dragSub=null;
 if(window.d3){
   svg=d3.select(svgEl);g=svg.append('g');
-  zoom=d3.zoom().scaleExtent([.12,3]).on('zoom',e=>g.attr('transform',e.transform));
+  zoom=d3.zoom().scaleExtent([.1,3]).on('zoom',e=>g.attr('transform',e.transform));
   svg.call(zoom).on('dblclick.zoom',null);
 }
 const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const FILLS=['#2b4799','#a3342b','#4f6f40','#8d3b5e','#8a6524','#2d6870','#5d4386'];
+const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return s===UNSORTED.s?7:h%7};
+const vineC=i=>i===7?'var(--mute)':`var(--c${i})`;
+const SORT={az:(a,b)=>a.t.localeCompare(b.t),new:(a,b)=>b.at-a.at,big:(a,b)=>b.n-a.n||a.t.localeCompare(b.t)};
+function buildSubject(){
+  const reads={};for(const r of S.nodes)if(r.k==='read'){const p=byId(r.p);if(p)(reads[p.t.toLowerCase()]??=[]).push(r)}
+  const rep=new Map();for(const n of S.nodes)if(n.k==='topic'){const k=n.t.toLowerCase(),o=rep.get(k);if(!o||n.at>o.at)rep.set(k,n)}
+  const gs={};for(const p of rep.values()){const c=catOf(p);((gs[c.s]??={})[c.f]??=[]).push(p)}
+  const so=SORT[S.order]||SORT.az;
+  const subs=Object.entries(gs).map(([s,fs])=>{
+    const col=hue(s);
+    const fields=Object.entries(fs).map(([f,ps])=>{
+      const key='f:'+s+'/'+f;
+      const kids=ps.map(p=>({key:p.id,type:'page',node:p,t:p.t,at:p.at,n:1,col,
+        children:(reads[p.t.toLowerCase()]||[]).map(r=>({key:r.id,type:'read',node:r,t:r.t,at:r.at,n:0,col}))})).sort(so);
+      return{key,type:'field',t:f,s,f,col,at:Math.max(...ps.map(p=>p.at)),n:ps.length,pages:ps,children:S.fold[key]?null:kids};
+    }).sort(so);
+    const key='s:'+s;
+    return{key,type:'subj',t:s,col,at:Math.max(...fields.map(x=>x.at)),n:fields.reduce((a,x)=>a+x.n,0),children:S.fold[key]?null:fields};
+  }).sort(so);
+  return{key:'trunk',type:'trunk',t:'My reading',children:subs};
+}
+function buildJourney(){
+  const kids={};for(const n of S.nodes)(kids[n.p||'__']??=[]).push(n);
+  const mk=(n,col)=>{const ch=(kids[n.id]||[]).map(x=>mk(x,col));return{key:n.id,type:n.k==='read'?'read':(n.p?'page':'exp'),node:n,t:n.t,at:n.at,col,children:ch,n:1+ch.reduce((a,c)=>a+c.n,0)}};
+  return{key:'trunk',type:'trunk',t:'My reading',children:(kids.__||[]).map(n=>mk(n,hue(catOf(n).s))).sort(SORT[S.order]||SORT.az)};
+}
+const isCurNode=(d,cur)=>!!(cur&&d.data.node&&(S.view==='journey'?d.data.node.id===cur.id:d.data.type==='page'&&d.data.t.toLowerCase()===cur.t.toLowerCase()));
+function tip(d){
+  const x=d.data;
+  if(x.type==='subj'||x.type==='field')return`${x.t}: ${x.n} ${x.n===1?'page':'pages'}. Click to ${x.children===null?'unfold':'fold'}.`;
+  if(x.type==='read')return`${x.node.src}: ${x.t}`;
+  if(x.type==='trunk')return'Everything you have read. Click to see the whole map.';
+  return x.t;
+}
 function drawMap(focus){
   renderStats();
   if(!g)return;
-  g.selectAll('*').remove();
+  g.selectAll('*').remove();ns=null;H=null;
   if(!S.nodes.length){g.append('text').attr('class','empty').attr('x',20).attr('y',40).text('Your map is blank. Draw a topic to plant the first seed.');return}
-  const kids={};for(const n of S.nodes)(kids[n.p||'__']??=[]).push(n);
-  const root=d3.hierarchy({id:'__'},d=>kids[d.id]);
-  d3.tree().nodeSize([30,230]).separation((a,b)=>a.parent===b.parent?1:1.6)(root);
-  lastRoot=root;
-  const X=d=>d.y-230,Y=d=>d.x;
-  const links=root.links().filter(l=>l.source.depth>0);
-  const lk=d3.linkHorizontal().x(X).y(Y);
-  g.append('g').selectAll('path').data(links).join('path').attr('class',d=>'vine'+(d.target.data.k==='read'?' thin':'')).attr('d',lk);
-  g.append('g').selectAll('ellipse').data(links.filter(l=>l.target.data.k!=='read')).join('ellipse').attr('class','leaf')
-    .attr('rx',6).attr('ry',2.6)
-    .attr('transform',d=>{const x=(X(d.source)+X(d.target))/2,y=(Y(d.source)+Y(d.target))/2,a=Math.atan2(Y(d.target)-Y(d.source),X(d.target)-X(d.source))*180/Math.PI;return`translate(${x},${y-3}) rotate(${a-25})`});
-  const nd=g.append('g').selectAll('g').data(root.descendants().filter(d=>d.depth>0)).join('g')
-    .attr('class',d=>'nd '+(d.data.k==='read'?'read':'topic')+(d.depth===1?' root':'')+(d.data.id===S.cur?' cur':''))
-    .attr('transform',d=>`translate(${X(d)},${Y(d)})`)
+  H=d3.hierarchy(S.view==='journey'?buildJourney():buildSubject(),d=>d.children);
+  d3.tree().nodeSize([34,235]).separation((a,b)=>a.parent===b.parent?1:1.5)(H);
+  const lg=g.append('g'),fg=g.append('g'),ng=g.append('g');
+  const cur=byId(S.cur);
+  ns=ng.selectAll('g').data(H.descendants()).join('g')
+    .attr('class',d=>`nd t-${d.data.type}${isCurNode(d,cur)?' cur':''}${d.data.children===null?' folded':''}`)
     .attr('tabindex',0).attr('role','button')
-    .on('click',(e,d)=>act(d.data)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(d.data)}});
-  nd.append('title').text(d=>d.data.k==='read'?`${d.data.src}: ${d.data.t}`:d.data.t);
-  nd.filter(d=>d.data.id===S.cur).append('circle').attr('class','halo').attr('r',d=>d.depth===1?20:13);
-  nd.filter(d=>d.data.k==='topic'&&d.depth===1).append('use').attr('href','#tile').attr('x',-13).attr('y',-13).attr('width',26).attr('height',26)
-    .attr('style',d=>d.data.id===S.cur?'--petal:#e66d5f':null);
-  nd.filter(d=>d.data.k==='topic'&&d.depth>1).append('circle').attr('class','c').attr('r',d=>d.data.id===S.cur?8.5:6.5);
-  nd.filter(d=>d.data.k==='read').append('path').attr('class','dia').attr('d','M0-6 6 0 0 6-6 0z');
-  nd.append('text').attr('x',d=>d.depth===1?19:12).attr('dy','.35em').text(d=>trunc(d.data.t,d.data.k==='read'?30:28));
+    .on('click',(e,d)=>act(d)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act(d)}})
+    .call(drag);
+  ns.append('title').text(tip);
+  ns.each(function(d){
+    const s=d3.select(this),t=d.data.type;d.w=0;
+    if(t==='trunk'){
+      s.append('use').attr('href','#tile').attr('x',-19).attr('y',-19).attr('width',38).attr('height',38);
+      s.append('text').attr('x',26).attr('dy','.35em').text(d.data.t);d.w=150;return;
+    }
+    if(t==='subj'||t==='field'){
+      const big=t==='subj';
+      const r=s.append('rect').attr('y',big?-15:-12).attr('height',big?30:24).attr('rx',big?3:12);
+      const tx=s.append('text').attr('x',11).attr('dy','.35em').text(trunc(d.data.t,26)+(d.data.children===null?`  +${d.data.n}`:''));
+      d.w=Math.ceil(tx.node().getComputedTextLength())+22;r.attr('width',d.w);
+      if(big)r.style('fill',FILLS[d.data.col]||'#6b5a45');else r.style('stroke',vineC(d.data.col));
+      return;
+    }
+    s.append('circle').attr('class','hit').attr('r',14);
+    if(isCurNode(d,cur))s.append('circle').attr('class','halo').attr('r',t==='exp'?20:13);
+    if(t==='exp')s.append('use').attr('href','#tile').attr('x',-13).attr('y',-13).attr('width',26).attr('height',26);
+    else if(t==='page')s.append('circle').attr('class','c').attr('r',isCurNode(d,cur)?8.5:6.5);
+    else s.append('path').attr('class','dia').attr('d','M0-6 6 0 0 6-6 0z');
+    s.append('text').attr('x',t==='exp'?19:12).attr('dy','.35em').text(trunc(d.data.t,t==='read'?30:28));
+  });
+  const links=H.links();
+  ls=lg.selectAll('path').data(links).join('path').attr('class',d=>'vine'+(d.target.data.type==='read'?' thin':''))
+    .style('stroke',d=>d.target.data.type==='read'?null:vineC(d.target.data.col))
+    .style('stroke-width',d=>d.target.data.type==='read'?null:Math.max(1.8,9-d.target.depth*1.8)+'px');
+  lv=fg.selectAll('ellipse').data(links.filter(l=>l.target.data.type==='page'||l.target.data.type==='exp')).join('ellipse')
+    .attr('class','leaf').attr('rx',6).attr('ry',2.6).style('fill',d=>vineC(d.target.data.col));
+  place();upd();
   if(focus)findMe(true);
 }
-function act(n){
-  if(n.k==='read'){if(n.u)window.open(n.u,'_blank','noopener');return}
+function place(){
+  const off=S.off[S.view]||{};
+  H.each(d=>{const o=off[d.data.key]||[0,0],p=d.parent;d.ax=(p?p.ax:0)+o[0];d.ay=(p?p.ay:0)+o[1];d.px=d.y+d.ax;d.py=d.x+d.ay});
+}
+const lp=l=>{const s=l.source,t=l.target,x0=s.px+(s.w||0),m=(x0+t.px)/2;return`M${x0},${s.py}C${m},${s.py} ${m},${t.py} ${t.px},${t.py}`};
+function upd(){
+  ns.attr('transform',d=>`translate(${d.px},${d.py})`);
+  ls.attr('d',lp);
+  lv.attr('transform',l=>{const s=l.source,t=l.target,x0=s.px+(s.w||0),x=(x0+t.px)/2,y=(s.py+t.py)/2,a=Math.atan2(t.py-s.py,t.px-x0)*180/Math.PI;return`translate(${x},${y-3}) rotate(${a-25})`});
+}
+
+/* dragging: move freely, or drop onto something to refile / re-parent */
+const ACCEPT={subject:{page:['field','subj','page'],read:['page'],field:['subj','field']},journey:{page:['page','exp','trunk'],exp:['page','exp','trunk'],read:['page','exp']}};
+const drag=window.d3?d3.drag().clickDistance(6)
+  .on('start',(e,d)=>{dragSub=new Set(d.descendants());target=null})
+  .on('drag',(e,d)=>{
+    const off=S.off[S.view]??={};const o=off[d.data.key]??=[0,0];o[0]+=e.dx;o[1]+=e.dy;
+    place();upd();
+    const ok=(ACCEPT[S.view]||{})[d.data.type]||[];let best=null,bd=1e9;
+    for(const x of H.descendants()){
+      if(dragSub.has(x)||x===d.parent||!ok.includes(x.data.type))continue;
+      const cx=x.px+(x.w||0)/2,dd=Math.hypot(cx-d.px,x.py-d.py);
+      if(dd<Math.max(30,(x.w||0)/2+8)&&dd<bd){bd=dd;best=x}
+    }
+    target=best;ns.classed('target',x=>x===target);
+  })
+  .on('end',(e,d)=>{
+    if(ns)ns.classed('target',false);
+    const x=target;target=null;
+    if(x){
+      const snap=JSON.stringify(S.nodes),msg=drop(d,x);
+      if(msg){delete S.off[S.view][d.data.key];save();drawMap(false);toast(msg,()=>{S.nodes=JSON.parse(snap);save();drawMap(false);showCat()});showCat();return}
+    }
+    save();
+  }):()=>{};
+function drop(d,x){
+  const a=d.data,b=x.data;
+  if(S.view==='subject'){
+    if(a.type==='page'){
+      const c=b.type==='field'?{s:b.s,f:b.f}:b.type==='subj'?{s:b.t,f:'General'}:catOf(b.node),o=catOf(a.node);
+      if(o.s===c.s&&o.f===c.f)return null;
+      setCat(a.t,c,true);unfold(c);return`Filed “${a.t}” under ${c.s} › ${c.f}`;
+    }
+    if(a.type==='read'){if(a.node.p===b.node.id)return null;a.node.p=b.node.id;return`Pinned to “${b.t}”`}
+    if(a.type==='field'){
+      const c=b.type==='subj'?{s:b.t,f:a.f}:{s:b.s,f:b.f};
+      if(c.s===a.s&&c.f===a.f)return null;
+      for(const p of a.pages)setCat(p.t,c,true);unfold(c);
+      return`Moved the ${a.f} shelf into ${c.s} › ${c.f}`;
+    }
+    return null;
+  }
+  const np=b.type==='trunk'?null:b.node.id;
+  if(a.node.p===np)return null;
+  a.node.p=np;return np?`Moved under “${b.t}”`:`“${a.t}” is now its own expedition`;
+}
+let toastT;
+function toast(msg,undo){
+  const el=$('#toast');el.hidden=false;$('#tmsg').textContent=msg;
+  $('#tundo').onclick=()=>{undo();el.hidden=true};
+  clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);
+}
+function act(d){
+  const t=d.data.type;
+  if(t==='trunk'){fitAll();return}
+  if(t==='subj'||t==='field'){if(S.fold[d.data.key])delete S.fold[d.data.key];else S.fold[d.data.key]=1;save();drawMap(false);return}
+  const n=d.data.node;
+  if(t==='read'){if(n.u)window.open(n.u,'_blank','noopener');return}
   open(n,null,false);
 }
 function findMe(anim){
-  if(!lastRoot||!zoom)return;
-  const d=lastRoot.descendants().find(x=>x.data.id===S.cur);if(!d)return;
+  if(!H||!zoom)return;
+  const cur=byId(S.cur);const d=H.descendants().find(x=>isCurNode(x,cur));if(!d)return;
   const t=d3.zoomTransform(svgEl),k=Math.max(t.k,.7);
-  const tgt=d3.zoomIdentity.translate(svgEl.clientWidth/2-(d.y-230)*k-60*k,svgEl.clientHeight/2-d.x*k).scale(k);
+  const tgt=d3.zoomIdentity.translate(svgEl.clientWidth/2-d.px*k-60*k,svgEl.clientHeight/2-d.py*k).scale(k);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   (anim&&!reduce?svg.transition().duration(650):svg).call(zoom.transform,tgt);
 }
@@ -559,9 +766,9 @@ function fitAll(){
 }
 function renderStats(){
   const topics=S.nodes.filter(n=>n.k==='topic'),reads=S.nodes.filter(n=>n.k==='read').length;
-  const roots=topics.filter(n=>!n.p).length;
+  const subs=new Set(topics.map(n=>catOf(n).s).filter(s=>s!==UNSORTED.s)).size;
   let deep=0;for(const n of topics)deep=Math.max(deep,lineage(n).length-1);
-  $('#stats').textContent=S.nodes.length?`${topics.length} pages · ${reads} outside reads · ${roots} ${roots===1?'expedition':'expeditions'} · deepest hole ${deep}`:'Nothing mapped yet';
+  $('#stats').textContent=S.nodes.length?`${topics.length} pages · ${reads} outside reads · ${subs} ${subs===1?'subject':'subjects'} · deepest hole ${deep}`:'Nothing mapped yet';
 }
 
 /* ---------- events ---------- */
@@ -592,6 +799,35 @@ $('#prune').onclick=()=>{
 };
 $('#here').onclick=()=>findMe(true);
 $('#fit').onclick=fitAll;
+const HINTS={subject:'Drag a page onto a shelf to refile it · click a shelf to fold it · drag empty space to wander',
+  journey:'Drag a page onto another to move it there · click a bloom to return · drag empty space to wander'};
+function setView(v){
+  S.view=v;save();
+  $('#vs').setAttribute('aria-pressed',v==='subject');$('#vj').setAttribute('aria-pressed',v==='journey');
+  $('#hint').textContent=HINTS[v];drawMap(false);requestAnimationFrame(()=>findMe(false));
+}
+$('#vs').onclick=()=>setView('subject');$('#vj').onclick=()=>setView('journey');
+$('#ord').value=S.order;
+$('#ord').onchange=e=>{S.order=e.target.value;save();drawMap(false)};
+$('#tidy').onclick=()=>{const old=S.off[S.view];delete S.off[S.view];save();drawMap(false);findMe(true);if(old&&Object.keys(old).length)toast('Everything is back in its place',()=>{S.off[S.view]=old;save();drawMap(false)})};
+const cdlg=$('#cdlg');
+function allShelves(){const m=new Map();for(const n of S.nodes)if(n.k==='topic'&&n.cat)m.set(n.cat.s+'\u0000'+n.cat.f,n.cat);return[...m.values()].sort((a,b)=>(a.s+a.f).localeCompare(b.s+b.f))}
+$('#catb').onclick=()=>{
+  const n=byId(S.cur);if(!n)return;const c=catOf(n);
+  $('#shelves').innerHTML=allShelves().map(x=>`<button type="button" class="chip shelf" data-s="${esc(x.s)}" data-f="${esc(x.f)}"><b>${esc(x.s)}</b>› ${esc(x.f)}</button>`).join('')||'<p class="wait">No shelves yet.</p>';
+  $('#subjl').innerHTML=[...new Set(allShelves().map(x=>x.s))].map(s=>`<option value="${esc(s)}">`).join('');
+  $('#cs').value=c===UNSORTED?'':c.s;$('#cf').value=c===UNSORTED?'':c.f;
+  cdlg.showModal();
+};
+function fileAs(c){
+  const n=byId(S.cur);if(!n||!c.s)return;
+  const snap=JSON.stringify(S.nodes);setCat(n.t,c,true);unfold(c);save();cdlg.close();showCat();drawMap(true);
+  toast(`Filed “${n.t}” under ${c.s} › ${c.f}`,()=>{S.nodes=JSON.parse(snap);save();drawMap(false);showCat()});
+}
+$('#shelves').addEventListener('click',e=>{const b=e.target.closest('.shelf');if(b)fileAs({s:b.dataset.s,f:b.dataset.f})});
+$('#csave').onclick=()=>{const s=$('#cs').value.trim(),f=$('#cf').value.trim()||'General';if(!s){$('#cs').focus();return}fileAs({s,f})};
+$('#cclose').onclick=()=>cdlg.close();
+$('#cauto').onclick=()=>{const n=byId(S.cur);if(!n)return;for(const x of sameT(n.t)){delete x.cat;delete x.man}save();showCat();drawMap(false);cdlg.close();ensureCat(n)};
 $('#big').onclick=()=>{const a=$('#atlas');a.classList.toggle('full');$('#big').textContent=a.classList.contains('full')?'Roll up':'Unroll';setTimeout(()=>findMe(false),30)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#atlas').classList.contains('full'))$('#big').click()});
 $('#exp').onclick=()=>{
@@ -606,7 +842,7 @@ $('#imp').onchange=async e=>{
   try{
     const s=JSON.parse(await f.text());if(!Array.isArray(s.nodes))throw 0;
     if(!confirm(`Replace your current atlas with this copy of ${s.nodes.length} entries?`))return;
-    S=Object.assign({nodes:[],cur:null,list:[],src:'mixed'},s);save();$('#src').value=S.src;
+    S=Object.assign({nodes:[],cur:null,list:[],src:'mixed'},s);fixS();save();$('#src').value=S.src;$('#ord').value=S.order;
     const n=byId(S.cur)||S.nodes.find(x=>x.k==='topic');if(n)open(n,null,true);else drawMap(false);
   }catch(err){alert('That file is not an atlas copy.')}
   e.target.value='';
@@ -621,7 +857,10 @@ $('#dsave').onclick=()=>{S.list=[...new Set($('#ta').value.split('\n').map(x=>x.
 
 /* ---------- start ---------- */
 const start=byId(S.cur)||S.nodes.filter(n=>n.k==='topic').at(-1);
+$('#vs').setAttribute('aria-pressed',S.view==='subject');$('#vj').setAttribute('aria-pressed',S.view==='journey');$('#hint').textContent=HINTS[S.view];
 if(start){open(start,null,false);requestAnimationFrame(()=>findMe(false))}else{drawMap(false);draw()}
+document.fonts?.ready.then(()=>{drawMap(false);findMe(false)});
+sweep();
 }
 </script>
 </body>
